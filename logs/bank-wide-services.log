@@ -1,0 +1,327 @@
+Starting a Gradle Daemon, 1 busy and 1 incompatible and 7 stopped Daemons could not be reused, use --status for details
+
+> Task :compileJava
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/dto/ApiResourceRegisterRequest.java:3: error: package lombok does not exist
+import lombok.Getter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/dto/ApiResourceRegisterRequest.java:4: error: package lombok does not exist
+import lombok.Setter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/dto/ApiResourceRegisterRequest.java:8: error: cannot find symbol
+@Getter
+ ^
+  symbol: class Getter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/dto/ApiResourceRegisterRequest.java:9: error: cannot find symbol
+@Setter
+ ^
+  symbol: class Setter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/ApiResourceRepository.java:3: error: cannot find symbol
+import com.alico.bankwideservices.entity.ApiResourceEntity;
+                                        ^
+  symbol:   class ApiResourceEntity
+  location: package com.alico.bankwideservices.entity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/ApiResourceRepository.java:5: error: cannot find symbol
+public interface ApiResourceRepository extends JpaRepository<ApiResourceEntity, Long> {
+                                               ^
+  symbol: class JpaRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/ApiResourceRepository.java:5: error: cannot find symbol
+public interface ApiResourceRepository extends JpaRepository<ApiResourceEntity, Long> {
+                                                             ^
+  symbol: class ApiResourceEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/ApiResourceRepository.java:7: error: cannot find symbol
+    Optional<ApiResourceEntity> findByHttpMethodAndPath(String method, String path);
+    ^
+  symbol:   class Optional
+  location: interface ApiResourceRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/ApiResourceRepository.java:7: error: cannot find symbol
+    Optional<ApiResourceEntity> findByHttpMethodAndPath(String method, String path);
+             ^
+  symbol:   class ApiResourceEntity
+  location: interface ApiResourceRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/TokenEntity.java:4: error: package lombok does not exist
+import lombok.Getter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/TokenEntity.java:5: error: package lombok does not exist
+import lombok.Setter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/TokenEntity.java:10: error: cannot find symbol
+@Getter
+ ^
+  symbol: class Getter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/TokenEntity.java:11: error: cannot find symbol
+@Setter
+ ^
+  symbol: class Setter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/PartyDataEntity.java:4: error: package lombok does not exist
+import lombok.Getter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/PartyDataEntity.java:5: error: package lombok does not exist
+import lombok.Setter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/PartyDataEntity.java:10: error: cannot find symbol
+@Getter
+ ^
+  symbol: class Getter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/PartyDataEntity.java:11: error: cannot find symbol
+@Setter
+ ^
+  symbol: class Setter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/RoleRepository.java:3: error: package com.alico.bankwidecommonservices.entity does not exist
+import com.alico.bankwidecommonservices.entity.RoleEntity;
+                                              ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/RoleRepository.java:4: error: cannot find symbol
+public interface RoleRepository extends JpaRepository<RoleEntity, Long> {
+                                        ^
+  symbol: class JpaRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/RoleRepository.java:4: error: cannot find symbol
+public interface RoleRepository extends JpaRepository<RoleEntity, Long> {
+                                                      ^
+  symbol: class RoleEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/RoleRepository.java:5: error: cannot find symbol
+    Optional<RoleEntity> findByRoleName(String roleName);
+    ^
+  symbol:   class Optional
+  location: interface RoleRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/RoleRepository.java:5: error: cannot find symbol
+    Optional<RoleEntity> findByRoleName(String roleName);
+             ^
+  symbol:   class RoleEntity
+  location: interface RoleRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/UserRepository.java:3: error: cannot find symbol
+import com.alico.bankwideservices.entity.oidc.UserEntity;
+                                             ^
+  symbol:   class UserEntity
+  location: package com.alico.bankwideservices.entity.oidc
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/UserRepository.java:7: error: cannot find symbol
+public interface UserRepository extends JpaRepository<UserEntity, Long> {
+                                                      ^
+  symbol: class UserEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/UserRepository.java:8: error: cannot find symbol
+    Optional<UserEntity> findByUsername(String username);
+             ^
+  symbol:   class UserEntity
+  location: interface UserRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/repository/UserRepository.java:9: error: cannot find symbol
+    Optional<UserEntity> findBySub(String sub);
+             ^
+  symbol:   class UserEntity
+  location: interface UserRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/RoleEntity.java:4: error: package lombok does not exist
+import lombok.Getter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/RoleEntity.java:5: error: package lombok does not exist
+import lombok.Setter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/RoleEntity.java:8: error: cannot find symbol
+@Getter
+ ^
+  symbol: class Getter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/RoleEntity.java:9: error: cannot find symbol
+@Setter
+ ^
+  symbol: class Setter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/UserEntity.java:4: error: package lombok does not exist
+import lombok.Getter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/UserEntity.java:5: error: package lombok does not exist
+import lombok.Setter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/UserEntity.java:14: error: cannot find symbol
+@Getter
+ ^
+  symbol: class Getter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/UserEntity.java:15: error: cannot find symbol
+@Setter
+ ^
+  symbol: class Setter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/ApiResourceEntity.java:4: error: package lombok does not exist
+import lombok.Getter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/ApiResourceEntity.java:5: error: package lombok does not exist
+import lombok.Setter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/ApiResourceEntity.java:11: error: cannot find symbol
+@Getter
+ ^
+  symbol: class Getter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/ApiResourceEntity.java:12: error: cannot find symbol
+@Setter
+ ^
+  symbol: class Setter
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/entity/oidc/ApiResourceEntity.java:31: error: cannot find symbol
+    private Set<RoleEntity> allowedRoles = new HashSet<>();
+                ^
+  symbol:   class RoleEntity
+  location: class ApiResourceEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:3: error: cannot find symbol
+import com.alico.bankwideservices.entity.ApiResourceEntity;
+                                        ^
+  symbol:   class ApiResourceEntity
+  location: package com.alico.bankwideservices.entity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:6: error: cannot find symbol
+import com.alico.bankwideservices.repository.RoleRepository;
+                                            ^
+  symbol:   class RoleRepository
+  location: package com.alico.bankwideservices.repository
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:17: error: cannot find symbol
+    private final RoleRepository roleRepo;
+                  ^
+  symbol:   class RoleRepository
+  location: class AuthorizationService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:19: error: cannot find symbol
+    public AuthorizationService(ApiResourceRepository apiRepo, RoleRepository roleRepo) {
+                                                               ^
+  symbol:   class RoleRepository
+  location: class AuthorizationService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthenticationManagementService.java:3: error: cannot find symbol
+import com.alico.bankwideservices.entity.oidc.TokenEntity;
+                                             ^
+  symbol:   class TokenEntity
+  location: package com.alico.bankwideservices.entity.oidc
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthenticationManagementService.java:4: error: cannot find symbol
+import com.alico.bankwideservices.entity.oidc.UserEntity;
+                                             ^
+  symbol:   class UserEntity
+  location: package com.alico.bankwideservices.entity.oidc
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:26: error: cannot find symbol
+        apiRepo.findByHttpMethodAndPath(req.getHttpMethod(), req.getPath())
+                                           ^
+  symbol:   method getHttpMethod()
+  location: variable req of type ApiResourceRegisterRequest
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:26: error: cannot find symbol
+        apiRepo.findByHttpMethodAndPath(req.getHttpMethod(), req.getPath())
+                                                                ^
+  symbol:   method getPath()
+  location: variable req of type ApiResourceRegisterRequest
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:32: error: cannot find symbol
+        ApiResourceEntity resource = new ApiResourceEntity();
+        ^
+  symbol:   class ApiResourceEntity
+  location: class AuthorizationService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:32: error: cannot find symbol
+        ApiResourceEntity resource = new ApiResourceEntity();
+                                         ^
+  symbol:   class ApiResourceEntity
+  location: class AuthorizationService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:33: error: cannot find symbol
+        resource.setHttpMethod(req.getHttpMethod());
+                                  ^
+  symbol:   method getHttpMethod()
+  location: variable req of type ApiResourceRegisterRequest
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:34: error: cannot find symbol
+        resource.setPath(req.getPath());
+                            ^
+  symbol:   method getPath()
+  location: variable req of type ApiResourceRegisterRequest
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:35: error: cannot find symbol
+        resource.setResourceName(req.getResourceName());
+                                    ^
+  symbol:   method getResourceName()
+  location: variable req of type ApiResourceRegisterRequest
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthorizationService.java:39: error: cannot find symbol
+        for (String roleName : req.getRoleNames()) {
+                                  ^
+  symbol:   method getRoleNames()
+  location: variable req of type ApiResourceRegisterRequest
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthenticationManagementService.java:40: error: cannot find symbol
+        Optional<UserEntity> userOpt = userRepo.findByUsername(username);
+                 ^
+  symbol:   class UserEntity
+  location: class AuthenticationManagementService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthenticationManagementService.java:44: error: cannot find symbol
+        UserEntity user = userOpt.get();
+        ^
+  symbol:   class UserEntity
+  location: class AuthenticationManagementService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthenticationManagementService.java:73: error: cannot find symbol
+        TokenEntity tok = new TokenEntity();
+        ^
+  symbol:   class TokenEntity
+  location: class AuthenticationManagementService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/AuthenticationManagementService.java:73: error: cannot find symbol
+        TokenEntity tok = new TokenEntity();
+                              ^
+  symbol:   class TokenEntity
+  location: class AuthenticationManagementService
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/PartyDataManagementService.java:20: error: cannot find symbol
+        data.setUsername(username);
+            ^
+  symbol:   method setUsername(String)
+  location: variable data of type PartyDataEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/PartyDataManagementService.java:21: error: cannot find symbol
+        data.setDeviceId(deviceId);
+            ^
+  symbol:   method setDeviceId(String)
+  location: variable data of type PartyDataEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/PartyDataManagementService.java:22: error: cannot find symbol
+        data.setDeviceType(deviceType);
+            ^
+  symbol:   method setDeviceType(String)
+  location: variable data of type PartyDataEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/PartyDataManagementService.java:23: error: cannot find symbol
+        data.setIpAddress(ipAddress);
+            ^
+  symbol:   method setIpAddress(String)
+  location: variable data of type PartyDataEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/PartyDataManagementService.java:24: error: cannot find symbol
+        data.setLastSeen(LocalDateTime.now());
+            ^
+  symbol:   method setLastSeen(LocalDateTime)
+  location: variable data of type PartyDataEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/TokenLifecycleManagementService.java:27: error: cannot find symbol
+            if (Boolean.TRUE.equals(tok.getKillSwitch())) {
+                                       ^
+  symbol:   method getKillSwitch()
+  location: variable tok of type TokenEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/TokenLifecycleManagementService.java:30: error: cannot find symbol
+            if (tok.getQuota() > 0) {
+                   ^
+  symbol:   method getQuota()
+  location: variable tok of type TokenEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/TokenLifecycleManagementService.java:31: error: cannot find symbol
+                tok.setQuota(tok.getQuota() - 1);
+                                ^
+  symbol:   method getQuota()
+  location: variable tok of type TokenEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/TokenLifecycleManagementService.java:32: error: cannot find symbol
+                tok.setLastUsedAt(LocalDateTime.now());
+                   ^
+  symbol:   method setLastUsedAt(LocalDateTime)
+  location: variable tok of type TokenEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/TokenLifecycleManagementService.java:44: error: cannot find symbol
+            tok.setKillSwitch(true);
+               ^
+  symbol:   method setKillSwitch(boolean)
+  location: variable tok of type TokenEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/TokenLifecycleManagementService.java:53: error: cannot find symbol
+            if (username.equals(t.getUsername())) {
+                                 ^
+  symbol:   method getUsername()
+  location: variable t of type TokenEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/service/TokenLifecycleManagementService.java:54: error: cannot find symbol
+                t.setKillSwitch(true);
+                 ^
+  symbol:   method setKillSwitch(boolean)
+  location: variable t of type TokenEntity
+69 errors
+
+> Task :compileJava FAILED
+
+[Incubating] Problems report is available at: file:///Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler output below.
+  /Users/alicopur/Documents/GitHub/Orange_POC/Bank-Wide-Services/src/main/java/com/alico/bankwideservices/dto/ApiResourceRegisterRequest.java:3: error: package lombok does not exist
+  import lombok.Getter;
+               ^
+  69 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights.
+
+BUILD FAILED in 8s
+1 actionable task: 1 executed

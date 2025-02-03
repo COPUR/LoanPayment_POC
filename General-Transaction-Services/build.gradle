@@ -1,0 +1,50 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '3.4.2'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.alico'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+
+    // Core Spring Boot (REST endpoints, actuator)
+    implementation 'org.springframework.boot:spring-boot-starter-web'
+    // Data JPA for storing events/transactions in DB
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    // H2 in-memory DB for local dev/POC
+    runtimeOnly 'com.h2database:h2'
+
+    // Kafka for event streaming
+    implementation 'org.springframework.kafka:spring-kafka'
+
+    // Optional: Axon Framework if you want advanced event-sourcing, sagas, etc.
+    // implementation 'org.axonframework:axon-spring-boot-starter:4.6.0'
+
+    // For advanced searching or analytics, you might consider Elasticsearch:
+    // implementation 'org.springframework.boot:spring-boot-starter-data-elasticsearch'
+
+    // Testing
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    // Kafka test
+    testImplementation 'org.springframework.kafka:spring-kafka-test'
+
+    implementation 'org.springframework.boot:spring-boot-starter'
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}

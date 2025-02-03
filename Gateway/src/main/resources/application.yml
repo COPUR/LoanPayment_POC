@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+     name: Gateway
+  kafka:
+    bootstrap-servers: localhost:9092
+    auditTopic: gateway-audit  # topic to which logs are published
+  cloud:
+    gateway:
+      routes:
+        # Route to Loan Service
+        - id: loan-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/loan/**
+
+        # Route to Payment Service
+        - id: payment-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/payment/**
+
+        # optional global config
+          default-filters:
+            - RemoveRequestHeader=Cookie
+      # We can define a global filter or a route-specific filter
+      # that calls our custom Auth & Logging logic
+        # global filters
+        #  - name: AuthFilter
+        #    args:
+        #      name: value
+        # route filters
+
+security:
+    jwt:
+        secret: "ORANGES_ARE_NOT_THE_ONLY_FRUIT"
+        issuer: "BankWideServices"
+        expiration-days: 7
+logging:
+    level:
+      root: INFO

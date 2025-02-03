@@ -1,0 +1,122 @@
+
+> Task :compileJava FAILED
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/repository/EventRepository.java:4: error: package org.springframework.data.jpa.repository does not exist
+import org.springframework.data.jpa.repository.JpaRepository;
+                                              ^
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/repository/EventRepository.java:6: error: cannot find symbol
+public interface EventRepository extends JpaRepository<EventEntity, Long> {
+                                         ^
+  symbol: class JpaRepository
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:4: error: package lombok does not exist
+import lombok.Getter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:5: error: package lombok does not exist
+import lombok.Setter;
+             ^
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:9: error: cannot find symbol
+@Entity
+ ^
+  symbol: class Entity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:10: error: cannot find symbol
+@Getter
+ ^
+  symbol: class Getter
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:11: error: cannot find symbol
+@Setter
+ ^
+  symbol: class Setter
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:12: error: cannot find symbol
+@Table(name="transaction_events")
+ ^
+  symbol: class Table
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:3: error: package jakarta.persistence does not exist
+import jakarta.persistence.*;
+^
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/config/KafkaConfig.java:4: error: package org.springframework.kafka.annotation does not exist
+import org.springframework.kafka.annotation.EnableKafka;
+                                           ^
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/config/KafkaConfig.java:7: error: cannot find symbol
+@EnableKafka
+ ^
+  symbol: class EnableKafka
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventConsumer.java:5: error: package org.springframework.kafka.annotation does not exist
+import org.springframework.kafka.annotation.KafkaListener;
+                                           ^
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventProducer.java:3: error: package org.apache.kafka.core does not exist
+import org.apache.kafka.core.KafkaTemplate;
+                            ^
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventProducer.java:9: error: cannot find symbol
+    private final KafkaTemplate<String, String> kafkaTemplate;
+                  ^
+  symbol:   class KafkaTemplate
+  location: class EventProducer
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventProducer.java:11: error: cannot find symbol
+    public EventProducer(KafkaTemplate<String, String> kafkaTemplate) {
+                         ^
+  symbol:   class KafkaTemplate
+  location: class EventProducer
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:15: error: cannot find symbol
+    @Id
+     ^
+  symbol:   class Id
+  location: class EventEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:16: error: cannot find symbol
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+     ^
+  symbol:   class GeneratedValue
+  location: class EventEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:16: error: cannot find symbol
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+                               ^
+  symbol:   variable GenerationType
+  location: class EventEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:21: error: cannot find symbol
+    @Lob
+     ^
+  symbol:   class Lob
+  location: class EventEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/entity/EventEntity.java:26: error: cannot find symbol
+    @PrePersist
+     ^
+  symbol:   class PrePersist
+  location: class EventEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventConsumer.java:17: error: cannot find symbol
+    @KafkaListener(topics = {"general-transactions", "payment-events"}, groupId = "general-transaction-consumer")
+     ^
+  symbol:   class KafkaListener
+  location: class EventConsumer
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventConsumer.java:25: error: cannot find symbol
+        event.setEventType("UNKNOWN"); // or parse from message
+             ^
+  symbol:   method setEventType(String)
+  location: variable event of type EventEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventConsumer.java:26: error: cannot find symbol
+        event.setPayload(message);
+             ^
+  symbol:   method setPayload(String)
+  location: variable event of type EventEntity
+/Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/pubsub/EventConsumer.java:27: error: cannot find symbol
+        eventRepo.save(event);
+                 ^
+  symbol:   method save(EventEntity)
+  location: variable eventRepo of type EventRepository
+24 errors
+
+[Incubating] Problems report is available at: file:///Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':compileJava'.
+> Compilation failed; see the compiler output below.
+  /Users/alicopur/Documents/GitHub/Orange_POC/General-Transaction-Services/src/main/java/com/alico/generaltransactionservices/repository/EventRepository.java:4: error: package org.springframework.data.jpa.repository does not exist
+  import org.springframework.data.jpa.repository.JpaRepository;
+                                                ^
+  24 errors
+
+* Try:
+> Check your code and dependencies to fix the compilation error(s)
+> Run with --scan to get full insights.
+
+BUILD FAILED in 2s
+1 actionable task: 1 executed

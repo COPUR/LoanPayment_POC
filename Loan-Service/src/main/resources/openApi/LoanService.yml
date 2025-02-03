@@ -1,0 +1,261 @@
+openapi: 3.1.0
+info:
+  title: Loan Service API
+  description: "
+    1.	LoanResponse \n
+	•	loanVersion: a top‐level integer tracking concurrency for the entire loan resource. \n
+	•	agreement: optional sub‐object with agreement details (interest rate, product type, etc.). \n
+	•	execution: optional sub‐object with installment data. \n
+	•	redistribution: optional sub‐object with restructuring details. \n
+	2.	GET /loan/{loanId} \n
+	•	Takes an optional object query param (one of [agreement, execution, redistribution, all]). \n
+	•	The server populates those fields in LoanResponse accordingly. For example: \n
+	•	        If ?object=agreement, you might only return loanVersion + agreement. \n
+	•	        If ?object=all, you fill agreement, execution, and redistribution. \n
+	3.	POST /loan \n
+	•	Creates a new loan. Returns a LoanResponse that might just have agreement fully populated plus loanVersion=1. The execution or redistribution are typically empty at creation unless your logic auto‐generates them. \n
+	4.	PUT /loan/{loanId} \n 
+	•	Expects a LoanUpdateRequest with the current loanVersion. \n
+	•	The server queries the DB to see if loanVersion matches. If not, returns 409 Conflict. \n
+	•	If it matches, the server updates the relevant fields (like interestRate or installments), increments the loanVersion, and returns the updated LoanResponse (with new version number)."
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+
+tags:
+  - name: Loan
+
+paths:
+  /loan:
+    post:
+      tags:
+        - Loan
+      summary: Initiate a new loan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanRequest'
+      responses:
+        '201':
+          description: Loan created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+        '400':
+          description: Bad request
+        '409':
+          description: Duplicate or conflict
+        '401':
+          description: Unauthorized
+
+  /loan/{loanId}:
+    get:
+      tags:
+        - Loan
+      summary: Fetch details of an existing loan (agreement, execution, redistribution)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: loanId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: Loan identifier
+        - name: object
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [agreement, execution, redistribution, all]
+            default: agreement
+          description: Which sub-objects to return
+      responses:
+        '200':
+          description: Loan details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+        '404':
+          description: Loan not found
+        '401':
+          description: Unauthorized
+
+    put:
+      tags:
+        - Loan
+      summary: Fully update an existing loan, including concurrency checks
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: loanId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Optional concurrency check or ETag
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanUpdateRequest'
+      responses:
+        '200':
+          description: Loan updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoanResponse'
+        '400':
+          description: Invalid data or conflict
+        '404':
+          description: Loan not found
+        '409':
+          description: Concurrency conflict (loanVersion mismatch)
+        '401':
+          description: Unauthorized
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    # Creation Request (POST /loan)
+
+    LoanRequest:
+      type: object
+      properties:
+        agreementUUID:
+          type: string
+          description: For idempotency
+        loanProductType:
+          type: string
+        interestRate:
+          type: number
+          format: float
+        loanServiceFees:
+          type: number
+          format: float
+        monetaryAmount:
+          type: number
+          format: float
+        installments:
+          type: integer
+      required:
+        - loanProductType
+        - monetaryAmount
+
+    # Full "LoanResponse" with optional sub-objects
+    LoanResponse:
+      type: object
+      properties:
+        loanVersion:
+          type: integer
+          description: Concurrency version for the entire loan resource
+        agreement:
+          $ref: '#/components/schemas/LoanAgreement'
+          description: Core agreement details
+        execution:
+          $ref: '#/components/schemas/LoanExecution'
+          description: Installment/execution details
+        redistribution:
+          $ref: '#/components/schemas/LoanRedistribution'
+          description: Restructuring or redistribution info
+
+    # child-object: LoanAgreement
+    LoanAgreement:
+      type: object
+      properties:
+        agreementUUID:
+          type: string
+        loanProductType:
+          type: string
+        interestRate:
+          type: number
+          format: float
+        loanServiceFees:
+          type: number
+          format: float
+        monetaryAmount:
+          type: number
+          format: float
+        installments:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+
+    # child-node: LoanExecution
+    LoanExecution:
+      type: object
+      properties:
+        executionUUID:
+          type: string
+        status:
+          type: string
+          description: e.g., "ongoing", "completed"
+        installmentAmountList:
+          type: string
+          description: Possibly a comma-separated or JSON array
+        installmentDateList:
+          type: string
+          description: Possibly a comma-separated or JSON array
+        disbursementDate:
+          type: string
+          format: date-time
+
+    #child-node object: LoanRedistribution
+    LoanRedistribution:
+      type: object
+      properties:
+        redistributionUUID:
+          type: string
+        redistributionType:
+          type: string
+          description: e.g., "interestOnly", "extendedTerm"
+        details:
+          type: string
+          description: Additional info about the redistribution
+
+    # Full Update Request for concurrency
+    LoanUpdateRequest:
+      type: object
+      properties:
+        loanVersion:
+          type: integer
+          description: Current concurrency version
+        # any fields you'd allow updating in the sub-objects
+        # can be included here, or you might nest sub-objects:
+        interestRate:
+          type: number
+          format: float
+        loanServiceFees:
+          type: number
+          format: float
+        monetaryAmount:
+          type: number
+          format: float
+        installments:
+          type: integer
+        # optionally: could allow updating execution or redistribution
+      required:
+        - loanVersion
+
+security:
+  - bearerAuth: []

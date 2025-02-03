@@ -1,0 +1,30 @@
+# logback-spring.yaml
+
+logging:
+  config: classpath:logback.yml
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.alico.loanpayments: DEBUG
+
+# You can define multiple appenders
+appenders:
+  - name: console
+    type: ch.qos.logback.core.ConsoleAppender
+    target: System.out
+    encoder:
+      pattern: ${logging.pattern.console}
+
+loggers:
+  # Logger for your package
+  - name: "com.alico.loanpayments"
+    level: DEBUG
+    appenders:
+      - console
+
+  # Root logger
+  - name: "ROOT"
+    level: ${logging.level.root}
+    appenders:
+      - console
