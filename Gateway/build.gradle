@@ -26,12 +26,22 @@ dependencies {
     runtimeOnly 'io.jsonwebtoken:jjwt-orgjson:0.11.5'
     // Kafka Logging (example, can also do a KafkaAppender in logback)
     implementation 'org.apache.kafka:kafka-clients:3.7.1'
-    implementation 'com.github.ben-manes.caffeine:caffeine'
+    implementation 'com.github.ben-manes.caffeine:caffeine:3.2.0'
     implementation 'org.springframework.boot:spring-boot-starter-cache'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
     implementation 'org.springframework.boot:spring-boot-starter'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    //lombok
+    implementation 'org.projectlombok:lombok:1.18.24'
+    compileOnly 'org.projectlombok:lombok:1.18.24'
+    annotationProcessor 'org.projectlombok:lombok:1.18.24'
+    //cloud commons
+    implementation 'org.springframework.cloud:spring-cloud-commons:4.2.0'
+    implementation 'org.springframework.cloud.core:spring-cloud-gateway-core:2.2.5'
+    implementation 'io.projectreactor:reactor-core:3.7.2'
+    implementation 'org.springframework:spring-web:6.2.2'
+
+
 }
 
 tasks.named('test') {

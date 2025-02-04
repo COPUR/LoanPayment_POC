@@ -29,10 +29,10 @@ dependencies {
     // Kafka for event streaming
     implementation 'org.springframework.kafka:spring-kafka'
 
-    // Optional: Axon Framework if you want advanced event-sourcing, sagas, etc.
-    // implementation 'org.axonframework:axon-spring-boot-starter:4.6.0'
-
-    // For advanced searching or analytics, you might consider Elasticsearch:
+    //lombok
+    implementation 'org.projectlombok:lombok:1.18.24'
+    compileOnly 'org.projectlombok:lombok:1.18.24'
+    annotationProcessor 'org.projectlombok:lombok:1.18.24'
     // implementation 'org.springframework.boot:spring-boot-starter-data-elasticsearch'
 
     // Testing

@@ -24,7 +24,8 @@ spring:
 
         # optional global config
           default-filters:
-            - RemoveRequestHeader=Cookie
+            - name: AuthAuthzLoggingFilter
+
       # We can define a global filter or a route-specific filter
       # that calls our custom Auth & Logging logic
         # global filters

@@ -4,12 +4,11 @@ import com.alico.gateway.auth.JwtTokenService;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cloud.gateway;
-import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ServerWebExchange;
+import org.springframework.web.server.WebFilter;
 import reactor.core.publisher.Mono;
 
 import java.util.Properties;
@@ -22,8 +21,8 @@ public class AuthAuthzLoggingFilter {
     private final String auditTopic;
 
     public AuthAuthzLoggingFilter(JwtTokenService tokenService,
-                                @Value("${kafka.bootstrapServers:localhost:9092}") String bootstrapServers,
-                                @Value("${kafka.auditTopic:gateway-audit}") String auditTopic) {
+                                  @Value("${kafka.bootstrapServers:localhost:9092}") String bootstrapServers,
+                                  @Value("${kafka.auditTopic:gateway-audit}") String auditTopic) {
         this.tokenService = tokenService;
         this.auditTopic = auditTopic;
 
@@ -36,10 +35,10 @@ public class AuthAuthzLoggingFilter {
     }
 
     /**
-     * Register a GlobalFilter bean so it intercepts all requests.
+     * Register a WebFilter bean so it intercepts all requests.
      */
     @Bean
-    public GlobalFilter authzLoggingFilter() {
+    public WebFilter authzLoggingFilter() {
         return (exchange, chain) -> {
             // 1) Bypass /oidc/** endpoints
             String path = exchange.getRequest().getURI().getPath();
