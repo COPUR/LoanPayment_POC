@@ -41,29 +41,8 @@ It’s structured around **Spring Boot** microservices, each with its own databa
 ## High-Level Architecture
 
 Below is a simplified diagram of the relationships:
-+—————————––+        +——————————+
-| Gateway                      |        | Bank-Wide Services          |
-|  Auth, Authz, Audit          |        |  - AuthController           |
-|  Token Management            |        |  - Device Mgmt, etc.        |
-+———––+––––––––+        +–––––––+–––––––+
-|                                         |
-v                                         v
-+––––––––––+                      +———————+
-| Loan Service       | <––> (Credit) ––>|  Loan DB / H2      |
-|   - Loan API       |                      |  (RDBMS)           |
-+––––––––––+                      +———————+
-|
-+— LoanPayment Service — (Publish Payment) —> Payment or
-|         (Special cross-domain logic: bonus/penalty)
-|
-+—————––+                +–––––––––––+
-| Payment Service   |                | Account Service      |
-|   - Payment API   |                |   - Account API      |
-+———+———+                +———+————+
-|
-v
-+———–+  (Payment DB)
 
+![High Level Diagram](HL_Diagram.png)
 
 - **Gateway**: Single entry point, routes requests to the correct domain (Loan, Payment, or Bank‐Wide Services).  
 - **Bank-Wide Services**: Provides user/device management, authentication endpoints, etc.  
