@@ -1,4 +1,4 @@
-package com.alico.loanpayments.outbox.events;
+package com.alico.loanpaymentservice.outbox.events;
 
 import jakarta.persistence.*;
 import lombok.Getter;

@@ -39,4 +39,7 @@ public class LoanRequestDto {
 
     @NotNull(message = "loanCurrency cannot be null")
     private LoanCurrency loanCurrency;
+
+    @NotNull(message = "version cannot be null")
+    private Long loanVersion;
 }

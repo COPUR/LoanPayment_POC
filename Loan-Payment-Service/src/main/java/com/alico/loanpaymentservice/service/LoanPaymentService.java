@@ -5,6 +5,7 @@ import com.alico.loanpaymentservice.entity.LoanPaymentArrangement;
 import com.alico.loanpaymentservice.entity.LoanPaymentTx;
 import com.alico.loanpaymentservice.nosql.LoanPaymentAuditDoc;
 import com.alico.loanpaymentservice.nosql.LoanPaymentAuditRepository;
+import com.alico.loanpaymentservice.outbox.events.OutboxEvent;
 import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentArrangementRepository;
 import com.alico.loanpaymentservice.entity.LoanPaymentTxRepository;
@@ -147,7 +148,7 @@ public class LoanPaymentService {
     @Transactional
     public SubmitPaymentResponseDto submitPayment(SubmitPaymentRequestDto dto) {
         var arrangement = getArrangement(dto.getArrangementUUID());
-        checkConcurrency(arrangement, dto.getArrangementVersion());
+        checkConcurrency(arrangement,(dto.getArrangementVersion()));
 
         LocalDateTime paymentDate = getPaymentDate(dto);
         BigDecimal discount = calculateDiscount(arrangement, paymentDate, dto.getPayAmount());
@@ -162,12 +163,8 @@ public class LoanPaymentService {
         return buildSubmitPaymentResponseDto(tx, arrangement, finalPaid, discount, penalty, paymentDate);
     }
 
-    private LoanPaymentArrangement getArrangement(String arrangementUUID) {
-        return arrangementRepo.findByArrangementUUID(arrangementUUID)
-                .orElseThrow(() -> new IllegalArgumentException("Arrangement not found"));
-    }
 
-    private void checkConcurrency(LoanPaymentArrangement arrangement, Integer arrangementVersion) {
+    private void checkConcurrency(LoanPaymentArrangement arrangement, Long arrangementVersion) {
         if (arrangementVersion != null && !arrangement.getArrangementVersion().equals(arrangementVersion)) {
             throw new IllegalStateException("Version mismatch (409) - concurrency conflict");
         }

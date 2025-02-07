@@ -1,14 +1,15 @@
 package com.alico.loanservice.service;
 
-import com.alico.loanservice.dto.LoanRequestDto;
-import com.alico.loanservice.dto.LoanResponseDto;
-import com.alico.loanservice.dto.LoanUpdateRequestDto;
+import com.alico.loanservice.dto.*;
 import com.alico.loanservice.entity.LoanAgreement;
 import com.alico.loanservice.entity.LoanAgreementStatus;
+import com.alico.loanservice.entity.LoanExecution;
 import com.alico.loanservice.outbox.events.OutboxLoanEvent;
 import com.alico.loanservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanservice.repository.LoanAgreementRepository;
+import com.alico.loanservice.repository.LoanExecutionRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -16,17 +17,21 @@ import java.util.Optional;
 
 @Service
 public class LoanService {
-
+    private final LoanExecutionRepository executionRepo;
     private final LoanAgreementRepository agreementRepo;
     private final OutboxEventRepository outboxRepo;
     private final ObjectMapper objectMapper;
-
+    private final KafkaTemplate<String, String> kafkaTemplate;
     public LoanService(LoanAgreementRepository agreementRepo,
                        OutboxEventRepository outboxRepo,
-                       ObjectMapper objectMapper) {
+                       ObjectMapper objectMapper,
+                       KafkaTemplate<String, String> kafkaTemplate,
+                       LoanExecutionRepository executionRepo){
         this.agreementRepo = agreementRepo;
         this.outboxRepo = outboxRepo;
         this.objectMapper = objectMapper;
+        this.kafkaTemplate = kafkaTemplate;
+        this.executionRepo = executionRepo;
     }
 
     @Transactional
@@ -52,9 +57,10 @@ public class LoanService {
         agreement.setEnumLoanAgreementStatus(LoanAgreementStatus.ACTIVE);
         agreement.setLoanVersion(0L);
 
+
         // 3) Persist
         LoanAgreement saved = agreementRepo.save(agreement);
-
+        LoanExecution execution = executionRepo.save(executionRepo.findByAgreementUUID(saved.getAgreementUUID()).get());
         // 4) Write an outbox event
         OutboxLoanEvent event = new OutboxLoanEvent();
         event.setAggregateType("LOAN_AGREEMENT");
@@ -64,7 +70,7 @@ public class LoanService {
         outboxRepo.save(event);
 
         // 5) Convert entity => response DTO
-        return toLoanResponseDto(saved, "agreement");
+        return toLoanResponseDto(saved, execution, "all");
     }
 
     @Transactional
@@ -94,14 +100,11 @@ public class LoanService {
         if (updateRequest.getInstallments() != null) {
             agreement.setInstallments(updateRequest.getInstallments());
         }
+        if (updateRequest.getEnumLoanAgreementStatus() != null) {
+            agreement.setEnumLoanAgreementStatus(updateRequest.getEnumLoanAgreementStatus());
+        }
 
-        // Optional: update execution or redistribution subfields if provided
-        if (updateRequest.getExecutionStatus() != null) {
-            agreement.setEnumLoanAgreementStatus(updateRequest.getExecutionStatus());
-        }
-        if (updateRequest.getInstallmentAmountList() != null) {
-            agreement.setInstallmentAmountList(updateRequest.getInstallmentAmountList());
-        }
+
         // etc. for distribution
 
         // 4) Because of @Version annotation, JPA will auto-increment loanVersion at commit
@@ -109,13 +112,15 @@ public class LoanService {
         // e.g. agreement.setLoanVersion(agreement.getLoanVersion() + 1);
 
         LoanAgreement updated = agreementRepo.save(agreement);
+        LoanExecution execution = new LoanExecution(agreement.getAgreementUUID(), agreement.getEnumLoanAgreementStatus().PREPARED);
 
         // Publish update
-        kafkaTemplate.send("general-transactions",
+        kafkaTemplate.send("general-transactions-loans",
                 "LoanUpdated: " + updated.getAgreementUUID());
-
+        kafkaTemplate.send("general-transactions-loan-execution",
+                "ExecutionPrepared: " + execution.getExecutionUUID());
         // Return updated response
-        return toLoanResponseDto(updated, "all");
+        return toLoanResponseDto(updated, execution, "all");
     }
     @Transactional
     public LoanResponseDto fetchLoanDetails(String loanId, String objectType) {
@@ -123,10 +128,16 @@ public class LoanService {
         if (agreementOpt.isEmpty()) {
             throw new IllegalArgumentException("Loan not found");
         }
-        var agreement = agreementOpt.get();
 
+        var executionOpt = executionRepo.findByExecutionUUID(loanId);
+        if (executionOpt.isEmpty()) {
+            throw new IllegalArgumentException("Execution not found");
+        }
+
+        var agreement = agreementOpt.get();
+        var execution = executionOpt.get();
         // Convert to DTO, controlling which sub-objects are included
-        return toLoanResponseDto(agreement, objectType);
+        return toLoanResponseDto(agreement, execution, objectType);
     }
 
     // Example for DELETE (if needed)
@@ -139,11 +150,11 @@ public class LoanService {
         var agreement = agreementOpt.get();
         agreementRepo.delete(agreement);
 
-        // Outbox event
-        OutboxEvent event = new OutboxEvent();
+        // Loan event
+        OutboxLoanEvent event = new OutboxLoanEvent();
         event.setAggregateType("LOAN_AGREEMENT");
         event.setAggregateId(agreement.getAgreementUUID());
-        event.setEventType("DELETED");
+        event.setEventType(agreement.getEnumLoanAgreementStatus().name());
         event.setPayload(toJson(agreement));
         outboxRepo.save(event);
     }
@@ -159,43 +170,35 @@ public class LoanService {
 
     // Build  LoanResponseDto
 
-    private LoanResponseDto toLoanResponseDto(LoanAgreement entity, String objectType) {
+    private LoanResponseDto toLoanResponseDto(LoanAgreement loanAgreementEntity, LoanExecution execEntity, String objectType) {
         // Build sub-objects conditionally
         LoanResponseDto.LoanResponseDtoBuilder builder = LoanResponseDto.builder()
-                .loanVersion(entity.getLoanVersion());
+                .loanVersion(loanAgreementEntity.getLoanVersion());
 
         // By default or if "agreement" requested
         if ("agreement".equalsIgnoreCase(objectType) || "all".equalsIgnoreCase(objectType)) {
-            builder.agreement(LoanResponseDto.AgreementDto.builder()
-                    .agreementUUID(entity.getAgreementUUID())
-                    .loanProductType(entity.getLoanProductType())
-                    .interestRate(entity.getInterestRate())
-                    .loanServiceFees(entity.getLoanServiceFees())
-                    .monetaryAmount(entity.getMonetaryAmount())
-                    .installments(entity.getInstallments())
-                    .createdAt(entity.getCreatedAt())
+            builder.loanAgreementDto(LoanAgreementDto.builder()
+                    .agreementUUID(loanAgreementEntity.getAgreementUUID())
+                    .loanProductType(loanAgreementEntity.getLoanProductType())
+                    .interestRate(loanAgreementEntity.getInterestRate())
+                    .loanServiceFees(loanAgreementEntity.getLoanServiceFees())
+                    .loanAmount(loanAgreementEntity.getLoanAmount())
+                    .installments(loanAgreementEntity.getInstallments())
+                    .createdAt(loanAgreementEntity.getCreatedAt())
                     .build());
         }
 
         if ("execution".equalsIgnoreCase(objectType) || "all".equalsIgnoreCase(objectType)) {
-            builder.execution(LoanResponseDto.ExecutionDto.builder()
-                    .executionUUID(entity.getExecutionUUID())
-                    .status(entity.getExecutionStatus())
-                    .installmentAmountList(entity.getInstallmentAmountList())
-                    .installmentDateList(entity.getInstallmentDateList())
-                    .disbursementDate(entity.getDisbursementDate())
+            builder.loanExecutionDto(LoanExecutionDto.builder()
+                    .executionUUID(execEntity.getExecutionUUID())
+                    .enumLoanExecutionStatus(execEntity.getEnumLoanExecutionStatus())
+                    .loanExecutionVersion(execEntity.getLoanExecutionVersion())
+                    .disbursementDate(execEntity.getDisbursementDate().toString())
                     .build());
         }
 
-        if ("redistribution".equalsIgnoreCase(objectType) || "all".equalsIgnoreCase(objectType)) {
-            builder.redistribution(LoanResponseDto.RedistributionDto.builder()
-                    .redistributionUUID(entity.getRedistributionUUID())
-                    .redistributionType(entity.getRedistributionType())
-                    .details(entity.getRedistributionDetails())
-                    .build());
-        }
+
 
         return builder.build();
     }
-}
 }

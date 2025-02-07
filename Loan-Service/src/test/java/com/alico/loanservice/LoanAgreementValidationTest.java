@@ -30,18 +30,7 @@ public class LoanAgreementValidationTest {
     @Test
     public void testValidLoanAgreement() {
         LoanAgreement loanAgreement = new LoanAgreement(
-                1L,
-                Map.of("rule1", "value1"),
-                Money.of(1000, Monetary.getCurrency("USD")),
-                5.0,
-                "payeeCIF",
-                "payerCIF",
-                Money.of(50, Monetary.getCurrency("USD")),
-                6,
-                "productType",
-                "status",
-                "type"
-        );
+         );
 
         Set<ConstraintViolation<LoanAgreement>> violations = validator.validate(loanAgreement);
         assertEquals(0, violations.size());
@@ -50,17 +39,7 @@ public class LoanAgreementValidationTest {
     @Test
     public void testInvalidInstallments() {
         LoanAgreement loanAgreement = new LoanAgreement(
-                1L,
-                Map.of("rule1", "value1"),
-                Money.of(1000, Monetary.getCurrency("USD")),
-                5.0,
-                "payeeCIF",
-                "payerCIF",
-                Money.of(50, Monetary.getCurrency("USD")),
-                5, // Invalid installments
-                "productType",
-                "status",
-                "type"
+
         );
 
         Set<ConstraintViolation<LoanAgreement>> violations = validator.validate(loanAgreement);

@@ -1,14 +1,16 @@
 package com.alico.loanservice.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.validator.constraints.UUID;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Getter
 @Setter
@@ -19,6 +21,7 @@ import java.util.UUID;
 public class LoanAgreement {
 
     @Id
+    @UUID
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -36,6 +39,7 @@ public class LoanAgreement {
 
 
 
+
     @Enumerated(EnumType.STRING)
     private LoanAgreementStatus enumLoanAgreementStatus;
 
@@ -48,13 +52,4 @@ public class LoanAgreement {
     private LocalDateTime updatedAt;
 
 
-    @PrePersist
-    public void onCreate() {
-        this.createdAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    public void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
-    }
 }

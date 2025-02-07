@@ -1,6 +1,7 @@
 package com.alico.gateway;
 
 import com.alico.gateway.auth.JwtTokenService;
+import com.alico.gateway.auth.client.JWTAuthServiceClient;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.beans.factory.annotation.Value;
@@ -46,7 +47,7 @@ public class AuthAuthzLoggingFilter {
                 return chain.filter(exchange);
             }
 
-            // 2) Check Authorization header
+            // 2) Check Authorization header exists
             String authHeader = exchange.getRequest().getHeaders().getFirst("Authorization");
             if (authHeader == null || !authHeader.startsWith("Bearer ")) {
                 return unauthorizedResponse(exchange, "Missing or invalid Authorization header");

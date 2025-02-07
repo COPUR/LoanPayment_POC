@@ -3,36 +3,47 @@ package com.alico.loanservice.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
+import org.springframework.format.annotation.DateTimeFormat;
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+import java.time.LocalDate;
+
+@Entity
+@Table(
+        name = "loan_execution",
+        indexes = {
+                @Index(name = "idx_execution_uuid", columnList = "execution_uuid", unique = true),
+                @Index(name = "idx_agreement_uuid", columnList = "agreement_uuid"),
+                @Index(name = "idx_status", columnList = "execution_status")
+        }
+)
 @Getter
 @Setter
-@Entity
-@Table(name = "loan_execution")
 public class LoanExecution {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name="execution_uuid", unique=true, nullable=false)
-    private String executionUUID; // for idempotency or external reference
+    @Column(name = "execution_uuid", unique = true, nullable = false)
+    private String executionUUID;
 
-    @ManyToOne
-    @JoinColumn(name="loan_agreement_id", nullable = false)
-    private LoanAgreement loanAgreement;
+    @Column(name = "agreement_uuid")
+    private String agreementUUID;
 
-    private String status; // e.g. onGoing, reimbursement, closed
-    private String installmentAmountList; // store as JSON or comma list
-    private String installmentDateList;   // same approach
-    private LocalDateTime disbursementDate;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "execution_status", nullable = false)
+    private LoanAgreementStatus enumLoanExecutionStatus;
 
-    @PrePersist
-    private void onPrePersist() {
-        if (executionUUID == null) {
-            executionUUID = UUID.randomUUID().toString();
-        }
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long loanExecutionVersion;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    @Column(name = "disbursement_date")
+    private LocalDate disbursementDate;
+
+    public LoanExecution(String agreementUUID, LoanAgreementStatus enumLoanExecutionStatus) {
+        this.agreementUUID = agreementUUID;
+        this.enumLoanExecutionStatus = enumLoanExecutionStatus;
     }
-
 }

@@ -1,6 +1,7 @@
 package com.alico.loanservice.dto;
 
 import com.alico.loanservice.entity.LoanAgreementStatus;
+import com.alico.loanservice.entity.LoanExecutionStatus;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.Setter;
@@ -19,6 +20,7 @@ public class LoanUpdateRequestDto {
     private BigDecimal monetaryAmount;
     private Integer installments;
     private LoanAgreementStatus enumLoanAgreementStatus;
+    private LoanExecutionStatus enumLoanExecutionStatus;
     
     // Optional fields for updating 'execution' or 'redistribution'
     private String installmentAmountList;

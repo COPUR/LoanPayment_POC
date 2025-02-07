@@ -1,7 +1,7 @@
 package com.alico.loanpaymentservice.outbox;
 
 import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
-import com.alico.loanpayments.outbox.events.OutboxEvent;
+import com.alico.loanpaymentservice.outbox.events.OutboxEvent;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
