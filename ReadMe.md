@@ -18,7 +18,7 @@ A proof‐of‐concept (PoC) microservice architecture for a **Loan and Payment*
 5. [Scripts & Deployment](#scripts--deployment)  
    - [Local Docker Compose](#local-docker-compose)  
    - [Running Microservices Scripts](#running-microservices-scripts)  
-   - [Helm / K8s Deployment](#helm--k8s-deployment)  
+   - [Helm / K8s Deployment](#helm--k8s-deployment)  TBD
 6. [Development Environment](#development-environment)  
 7. [References & Future Steps](#references--future-steps)
 
@@ -42,7 +42,7 @@ It’s structured around **Spring Boot** microservices, each with its own databa
 
 Below is a simplified diagram of the relationships:
 
-![High Level Diagram](HL_Diagram.png)
+![High Level System Diagram](HL_Diagram.png)
 
 - **Gateway**: Single entry point, routes requests to the correct domain (Loan, Payment, or Bank‐Wide Services).  
 - **Bank-Wide Services**: Provides user/device management, authentication endpoints, etc.  
