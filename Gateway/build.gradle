@@ -42,6 +42,9 @@ dependencies {
     implementation 'org.springframework:spring-web:6.2.2'
     implementation 'org.springframework.boot:spring-boot-starter-webflux:3.4.2'
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-authorization-server'
+    // Micrometer Tracing with Zipkin
+    implementation 'io.micrometer:micrometer-tracing-bridge-brave'
+    implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
 }
 
 tasks.named('test') {
