@@ -4,9 +4,10 @@ import com.alico.bankwideservices.dto.ApiResourceRegisterRequest;
 import com.alico.bankwideservices.service.AuthorizationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import io.swagger.v3.oas.annotations.tags.Tag;
+@Tag(name = "Authorization", description = "Authorization management")
 @RestController
-@RequestMapping("/authorization")
+@RequestMapping("/authorization/v1")
 public class AuthorizationController {
 
     private final AuthorizationService authzService;

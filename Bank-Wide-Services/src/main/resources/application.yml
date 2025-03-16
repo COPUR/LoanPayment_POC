@@ -3,7 +3,7 @@ server:
 
 spring:
   application:
-    name: BankWideService
+    name: Bank-Wide-Services
   datasource:
     url: jdbc:h2:mem:bankwideservices;DB_CLOSE_ON_EXIT=FALSE
     driverClassName: org.h2.Driver
@@ -13,16 +13,24 @@ spring:
     hibernate:
       ddl-auto: update  # for POC auto-creates tables
     show-sql: true
-
+  cloud:
+    discovery:
+      enabled: false
   #eureka:
   #  client:
   #    serviceUrl:
-  #    defaultZone: http://localhost:8761/eureka/
+  #     defaultZone: http://localhost:8761/eureka/
+  #  instance:
+  #    preferIpAddress: false
 
-  kafka:
-    bootstrap-servers: localhost:9092
-    # additional Kafka configs if needed
-
+    kafka:
+        bootstrap-servers: localhost:9092
+        # additional Kafka configs if needed
+  srpingdoc:
+    enabled: true
+    uri: http://localhost:8080/springdoc
+    swagger-ui:
+      url: http://localhost:8080/swagger-ui/index.html
 app:
   security:
     enabled: true  # <--- if dev environment: false => "no-security" mode (no auth checks)
