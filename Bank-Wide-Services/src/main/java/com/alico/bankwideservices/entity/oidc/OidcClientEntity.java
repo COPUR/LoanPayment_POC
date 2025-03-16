@@ -67,6 +67,5 @@ public class OidcClientEntity {
     private Integer accessTokenValiditySeconds = 3600;
     private Integer refreshTokenValiditySeconds = 86400;
     
-    private Instant createdAt;
-    private Instant updatedAt;
+
 }
