@@ -10,15 +10,20 @@ import javax.crypto.spec.SecretKeySpec;
 
 @Configuration
 public class TokenConfig {
-    
+
+    private final OidcProperties oidcProperties;
+
+    public TokenConfig(OidcProperties oidcProperties) {
+        this.oidcProperties = oidcProperties;
+    }
+
     @Bean
     public SecretKey jwtSigningKey() {
-        // In production, this should be securely stored and managed
-        // Consider using a key management service
-        byte[] key = "YourSecretKeyForSigningJWTTokensShouldBeLongEnough".getBytes();
+        // Get the key from properties
+        byte[] key = oidcProperties.getToken().getSigningKey().getBytes();
         return new SecretKeySpec(key, "HmacSHA256");
     }
-    
+
     @Bean
     public JwtDecoder jwtDecoder(SecretKey secretKey) {
         return NimbusJwtDecoder.withSecretKey(secretKey).build();
