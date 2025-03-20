@@ -2,6 +2,7 @@ package com.alico.bankwideservices.exception;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -119,10 +120,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolationException(ConstraintViolationException ex, WebRequest request) {
         logger.warn("Validation failed: {}", ex.getMessage());
-        return createErrorResponse(
-                "Validation failed: " + ex.getMessage(),
-                HttpStatus.BAD_REQUEST,
-                request.getDescription(false));
+
+        // Create structured validation errors without exposing raw exception message
+        Map<String, String> validationErrors = new HashMap<>();
+        ex.getConstraintViolations().forEach(violation -> {
+            String propertyPath = violation.getPropertyPath().toString();
+            String message = violation.getMessage();
+            validationErrors.put(propertyPath, message);
+        });
+
+        ValidationErrorResponse response = new ValidationErrorResponse(
+                LocalDateTime.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                "Validation failed",
+                request.getDescription(false),
+                validationErrors
+        );
+
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
@@ -134,15 +150,6 @@ public class GlobalExceptionHandler {
                 request.getDescription(false));
     }
 
-    // Catch-all exception handler
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex, WebRequest request) {
-        logger.error("Unhandled exception occurred", ex);
-        return createErrorResponse(
-                "An unexpected error occurred",
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                request.getDescription(false));
-    }
 
     private ResponseEntity<ErrorResponse> createErrorResponse(String message, HttpStatus status, String path) {
         ErrorResponse errorResponse = new ErrorResponse(
@@ -152,11 +159,29 @@ public class GlobalExceptionHandler {
                 message,
                 path
         );
-        return new ResponseEntity<>(errorResponse, status);
+
+        return ResponseEntity
+                .status(status)
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Cache-Control", "no-store")
+                .header("Pragma", "no-cache")
+                .body(errorResponse);
+    }
+
+    // ******* New Exception Handler for Security Reasons ********
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex, WebRequest request) {
+        logger.error("Unhandled exception occurred", ex);
+        // Log full exception details but don't expose them in the response
+        return createErrorResponse(
+                "An unexpected error occurred",
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                request.getDescription(false).replaceAll("uri=.*", "uri=[REDACTED]"));
     }
 
     @Getter
     @Setter
+    @NoArgsConstructor
     @AllArgsConstructor
     public static class ErrorResponse {
         private LocalDateTime timestamp;
@@ -168,6 +193,7 @@ public class GlobalExceptionHandler {
 
     @Getter
     @Setter
+    @NoArgsConstructor
     @AllArgsConstructor
     public static class ValidationErrorResponse extends ErrorResponse {
         private Map<String, String> validationErrors;
