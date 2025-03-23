@@ -1,7 +1,6 @@
-package com.alico.gateway;
+package com.alico.gateway.auth.filter;
 
 import com.alico.gateway.auth.JwtTokenService;
-import com.alico.gateway.auth.client.JWTAuthServiceClient;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
 import org.springframework.beans.factory.annotation.Value;

@@ -1,88 +1,212 @@
 package com.alico.gateway.auth;
 
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
+import javax.crypto.SecretKey;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Date;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 /**
- * POC: In-memory store for user tokens.
+ * Enhanced JWT Token Service with Redis storage for scalable token management
+ * and proper secret key handling.
  */
 @Component
 public class JwtTokenService {
 
-    private static final String SECRET_KEY = "ORANGES_ARE_STRONG_SECRET";
-    private static final long TOKEN_VALIDITY_DAYS = 7;
+    private final RedisTemplate<String, TokenRecord> redisTemplate;
+    private final SecretKey secretKey;
+    private final int tokenValidityHours;
+    private final int defaultQuota;
+    private final String issuer;
 
-    // In-memory store: sub -> (token, expiry)
-    private final Map<String, TokenRecord> tokenStore = new ConcurrentHashMap<>();
-
-    public String getOrCreateToken(String sub, String[] roles) {
-        // 1) Check existing
-        TokenRecord record = tokenStore.get(sub);
-        if (record != null && record.expiry > Instant.now().getEpochSecond()) {
-            // still valid
-            return record.token;
-        }
-        // otherwise, create new
-        return createToken(sub, roles);
+    public JwtTokenService(
+            RedisTemplate<String, TokenRecord> redisTemplate,
+            @Value("${security.jwt.secret}") String secret,
+            @Value("${security.jwt.validity-hours:24}") int tokenValidityHours,
+            @Value("${security.jwt.default-quota:100}") int defaultQuota,
+            @Value("${security.jwt.issuer:BankAPI}") String issuer) {
+        this.redisTemplate = redisTemplate;
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes());
+        this.tokenValidityHours = tokenValidityHours;
+        this.defaultQuota = defaultQuota;
+        this.issuer = issuer;
     }
 
-    private String createToken(String sub, String[] roles) {
+    /**
+     * Creates or retrieves an existing valid token for a user
+     */
+    public String getOrCreateToken(String sub, String[] roles, String clientId) {
+        String redisKey = "token:" + sub;
+
+        // Check if we have a valid token in Redis
+        TokenRecord record = redisTemplate.opsForValue().get(redisKey);
+        if (record != null && Instant.ofEpochSecond(record.expiry).isAfter(Instant.now())) {
+            return record.token;
+        }
+
+        // Otherwise, create new token
+        return createToken(sub, roles, clientId);
+    }
+
+    /**
+     * Creates a new JWT token and stores it in Redis
+     */
+    private String createToken(String sub, String[] roles, String clientId) {
+        String tokenId = UUID.randomUUID().toString();
         Instant now = Instant.now();
-        Instant exp = now.plus(TOKEN_VALIDITY_DAYS, ChronoUnit.DAYS);
+        Instant exp = now.plus(tokenValidityHours, ChronoUnit.HOURS);
 
         String jwt = Jwts.builder()
+                .setId(tokenId)
                 .setSubject(sub)
+                .setIssuer(issuer)
                 .claim("roles", roles)
+                .claim("client_id", clientId)
+                .claim("quota", defaultQuota)
                 .setIssuedAt(Date.from(now))
                 .setExpiration(Date.from(exp))
-                .signWith(SignatureAlgorithm.HS256, SECRET_KEY)
+                .signWith(secretKey, SignatureAlgorithm.HS256)
                 .compact();
 
-        tokenStore.put(sub, new TokenRecord(jwt, exp.getEpochSecond()));
+        // Store in Redis with expiration
+        TokenRecord record = new TokenRecord(jwt, exp.getEpochSecond(), defaultQuota);
+        String redisKey = "token:" + sub;
+        redisTemplate.opsForValue().set(redisKey, record);
+        redisTemplate.expire(redisKey, tokenValidityHours, TimeUnit.HOURS);
+
+        // Also store by token ID for revocation
+        redisTemplate.opsForValue().set("jti:" + tokenId, record);
+        redisTemplate.expire("jti:" + tokenId, tokenValidityHours, TimeUnit.HOURS);
+
         return jwt;
     }
 
+    /**
+     * Validates a token's signature and expiration
+     */
     public boolean validateToken(String token) {
         try {
-            Jwts.parser()
-                    .setSigningKey(SECRET_KEY)
-                    .parseClaimsJws(token);
+            Claims claims = parseToken(token);
+
+            // Check if token is revoked (not in Redis)
+            String tokenId = claims.getId();
+            if (redisTemplate.opsForValue().get("jti:" + tokenId) == null) {
+                return false;
+            }
+
             return true;
         } catch (Exception e) {
             return false;
         }
     }
 
-    public String getSub(String token) {
-        return Jwts.parser()
-                .setSigningKey(SECRET_KEY)
-                .parseClaimsJws(token)
-                .getBody()
-                .getSubject();
+    /**
+     * Decrease the token quota for rate limiting/usage tracking
+     * @return true if quota was available and decreased, false if quota exhausted
+     */
+    public boolean decrementQuota(String token) {
+        try {
+            Claims claims = parseToken(token);
+            String tokenId = claims.getId();
+            String redisKey = "jti:" + tokenId;
+
+            TokenRecord record = redisTemplate.opsForValue().get(redisKey);
+            if (record == null || record.quota <= 0) {
+                return false;
+            }
+
+            // Decrement quota
+            record.quota -= 1;
+            redisTemplate.opsForValue().set(redisKey, record);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
-    public String[] getRoles(String token) {
-        List<String> roles = (List<String>) Jwts.parser()
-                .setSigningKey(SECRET_KEY)
+    /**
+     * Revoke a token - useful for logout or security breach
+     */
+    public void revokeToken(String token) {
+        try {
+            Claims claims = parseToken(token);
+            String tokenId = claims.getId();
+            String sub = claims.getSubject();
+
+            // Remove from Redis
+            redisTemplate.delete("jti:" + tokenId);
+            redisTemplate.delete("token:" + sub);
+        } catch (Exception ignored) {
+            // Invalid token, nothing to revoke
+        }
+    }
+
+    /**
+     * Parse claims from token - used internally
+     */
+    private Claims parseToken(String token) {
+        return Jwts.parserBuilder()
+                .setSigningKey(secretKey)
+                .build()
                 .parseClaimsJws(token)
-                .getBody()
-                .get("roles", List.class);
+                .getBody();
+    }
+
+    /**
+     * Get subject from token
+     */
+    public String getSub(String token) {
+        return parseToken(token).getSubject();
+    }
+
+    /**
+     * Get roles from token
+     */
+    @SuppressWarnings("unchecked")
+    public String[] getRoles(String token) {
+        List<String> roles = (List<String>) parseToken(token).get("roles", List.class);
         return roles.toArray(new String[0]);
     }
 
-    private static class TokenRecord {
+    /**
+     * Get client ID from token
+     */
+    public String getClientId(String token) {
+        return parseToken(token).get("client_id", String.class);
+    }
+
+    /**
+     * Get remaining quota from token
+     */
+    public int getQuota(String token) {
+        Claims claims = parseToken(token);
+        String tokenId = claims.getId();
+        TokenRecord record = redisTemplate.opsForValue().get("jti:" + tokenId);
+        return record != null ? record.quota : 0;
+    }
+
+    /**
+     * Record for token storage in Redis
+     */
+    public static class TokenRecord {
         String token;
         long expiry;
+        int quota;
 
-        public TokenRecord(String token, long expiry) {
+        public TokenRecord(String token, long expiry, int quota) {
             this.token = token;
             this.expiry = expiry;
+            this.quota = quota;
         }
     }
 }

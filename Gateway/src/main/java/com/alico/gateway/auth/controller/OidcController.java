@@ -1,4 +1,4 @@
-package com.alico.gateway.auth;
+package com.alico.gateway.auth.controller;
 
 import com.alico.gateway.auth.JwtTokenService;
 import org.springframework.web.bind.annotation.*;
