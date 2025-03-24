@@ -1,9 +1,8 @@
 package com.alico.gateway.auth.filter;
 
 import com.alico.gateway.auth.JwtTokenService;
-import com.alico.gateway.service.AuditLogService;
-import com.alico.gateway.service.RateLimitService;
-import com.alico.gateway.service.TokenQuotaService;
+import com.alico.gateway.auth.service.AuditLogService;
+import com.alico.gateway.auth.service.TokenQuotaService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
@@ -37,6 +36,7 @@ public class AuthSecurityFilter implements WebFilter {
     private final RateLimitService rateLimitService;
     private final AuditLogService auditLogService;
     private final TokenQuotaService quotaService;
+    private final List<String> publicPaths = Arrays.asList("/oidc/login", "/public/");
 
     // Endpoints that don't require authentication
     private final List<String> publicPaths = Arrays.asList(
@@ -63,6 +63,11 @@ public class AuthSecurityFilter implements WebFilter {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
         String clientIp = getClientIp(request);
+        // Skip authentication for public paths
+        if (publicPaths.stream().anyMatch(path::startsWith)) {
+            return chain.filter(exchange);
+        }
+
 
         // Check rate limiting first (applies to all requests)
         if (!rateLimitService.allowRequest(clientIp)) {

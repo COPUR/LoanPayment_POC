@@ -31,12 +31,13 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'io.projectreactor:reactor-test'
     //lombok
     implementation 'org.projectlombok:lombok:1.18.24'
     compileOnly 'org.projectlombok:lombok:1.18.24'
     annotationProcessor 'org.projectlombok:lombok:1.18.24'
     //cloud commons
-    implementation 'org.springframework.cloud:spring-cloud-commons:4.2.0'
+    implementation 'org.springframework.cloud:spring-cloud-commons:4.2.1'
     implementation 'org.springframework.cloud.core:spring-cloud-gateway-core:2.2.5'
     implementation 'io.projectreactor:reactor-core:3.7.2'
     implementation 'org.springframework:spring-web:6.2.2'
@@ -45,6 +46,10 @@ dependencies {
     // Micrometer Tracing with Zipkin
     implementation 'io.micrometer:micrometer-tracing-bridge-brave'
     implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
+    implementation 'org.springframework.cloud:spring-cloud-gateway-server:4.2.1'
+    implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.3.0'
+    implementation 'io.github.resilience4j:resilience4j-timelimiter:2.3.0'
+    implementation 'org.springframework.boot:spring-boot-starter-data-redis'
 }
 
 tasks.named('test') {

@@ -1,52 +1,140 @@
+# Server configuration
 server:
   port: 8080
+  compression:
+    enabled: true
+  http2:
+    enabled: true
 
+# Spring application configuration
 spring:
   application:
-     name: Gateway
-  kafka:
-    bootstrap-servers: localhost:9092
-    auditTopic: gateway-audit  # topic to which logs are published
+    name: api-gateway
+  
+  # Redis configuration
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 5000  # Increased timeout
+      connect-timeout: 5000
+
+  # Cloud Gateway configuration
   cloud:
     gateway:
+      globalcors:
+        corsConfigurations:
+          '[/**]':
+            allowedOrigins:
+              - "https://*.alico.com"
+              - "${ALLOWED_ORIGINS:http://localhost:3000}"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+            allowedHeaders: "*"
+            maxAge: 3600
       routes:
-        # Versioned routes for Loan Service
+        # Loan Service routes
         - id: loan-service-v1
           uri: lb://LOAN-SERVICE
           predicates:
             - Path=/api/v1/loan/**
           filters:
             - RewritePath=/api/v1/loan/(?<segment>.*), /loan/$\{segment}
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 10
+                redis-rate-limiter.burstCapacity: 20
+            - name: CircuitBreaker
+              args:
+                name: loanServiceCircuitBreaker
+                fallbackUri: forward:/fallback/loan-service
 
-        # Route to Payment Service
+        # Payment Service
         - id: payment-service
-          uri: http://localhost:8083
+          uri: ${services.payment.url}
           predicates:
             - Path=/payment/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: paymentServiceCircuitBreaker
+                fallbackUri: forward:/fallback/payment-service
+      
+      default-filters:
+        - name: RequestEnrichmentFilter
+        - name: JwtAuthenticationFilter
+        - name: RateLimitingFilter
 
-        # optional global config
-          default-filters:
-            - name: AuthAuthzLoggingFilter
+# Kafka configuration
+kafka:
+  bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+  audit:
+    topic: ${KAFKA_AUDIT_TOPIC:gateway-audit}
 
-      # We can define a global filter or a route-specific filter
-      # that calls our custom Auth & Logging logic
-        # global filters
-        #  - name: AuthFilter
-        #    args:
-        #      name: value
-        # route filters
-
+# Security configuration
 security:
-    jwt:
-        secret: "ORANGES_ARE_NOT_THE_ONLY_FRUIT"
-        issuer: "BankWideServices"
-        expiration-days: 7
-logging:
-    level:
-      root: INFO
+  jwt:
+    secret: ${JWT_SECRET:REPLACE_WITH_STRONG_SECRET_GENERATED_AT_DEPLOY_TIME}
+    issuer: ${JWT_ISSUER:ApiGateway}
+    validity-hours: 24
+    default-quota: 100
 
-# Add to Gateway/src/main/resources/application.yml, Loan-Service/src/main/resources/application.yml, etc.
+# Rate limiting configuration
+ratelimit:
+  requests-per-minute: 60
+  burst-size: 10
+
+# Circuit breaker configuration
+resilience4j:
+  circuitbreaker:
+    instances:
+      loanServiceCircuitBreaker:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+      paymentServiceCircuitBreaker:
+        registerHealthIndicator: true
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        waitDurationInOpenState: 5s
+        failureRateThreshold: 50
+        eventConsumerBufferSize: 10
+  timelimiter:
+    instances:
+      loanServiceCircuitBreaker:
+        timeoutDuration: 5s
+      paymentServiceCircuitBreaker:
+        timeoutDuration: 5s
+
+# Service URLs
+services:
+  bankwide:
+    url: ${BANKWIDE_SERVICE_URL:http://bank-wide-services:8085}
+  loan:
+    url: ${LOAN_SERVICE_URL:http://loan-service:8081}
+  payment:
+    url: ${PAYMENT_SERVICE_URL:http://loan-payment-service:8083}
+
+# Management endpoints
 management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
   tracing:
     sampling:
       probability: 1.0
@@ -54,67 +142,17 @@ management:
       type: w3c
   zipkin:
     tracing:
-      endpoint: http://zipkin:9411/api/v2/spans
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus
+      endpoint: ${ZIPKIN_URL:http://zipkin:9411/api/v2/spans}
   metrics:
     distribution:
       percentiles-histogram:
         http.server.requests: true
 
-
-  # Actuator endpoints
-management.endpoints.web.exposure.include=health,info,metrics
-management.endpoint.health.show-details=when_authorized
-  
-  # Security settings
-  security.jwt.secret=${JWT_SECRET:REPLACE_WITH_STRONG_SECRET_GENERATED_AT_DEPLOY_TIME}
-  security.jwt.validity-hours=24
-  security.jwt.default-quota=100
-  security.jwt.issuer=ApiGateway
-  
-  # Service URLs (should be configured via environment variables in production)
-  services.loan.url=${LOAN_SERVICE_URL:http://loan-service:8081}
-  services.payment.url=${PAYMENT_SERVICE_URL:http://loan-payment-service:8083}
-  services.bankwide.url=${BANKWIDE_SERVICE_URL:http://bank-wide-services:8085}
-  
-  # Redis configuration
-  spring.redis.host=${REDIS_HOST:localhost}
-  spring.redis.port=${REDIS_PORT:6379}
-  spring.redis.password=${REDIS_PASSWORD:}
-  spring.redis.timeout=2000
-  
-  # Kafka configuration
-  kafka.bootstrap-servers=${KAFKA_SERVERS:localhost:9092}
-  kafka.audit.topic=${KAFKA_AUDIT_TOPIC:gateway-audit}
-  
-  # Rate limiting
-  ratelimit.requests-per-minute=60
-  ratelimit.burst-size=10
-  
-  # API quotas
-  api.default-quota=100
-  
-  # Resilience4j Circuit Breaker Configuration
-  resilience4j.circuitbreaker.configs.default.slidingWindowSize=100
-  resilience4j.circuitbreaker.configs.default.failureRateThreshold=50
-  resilience4j.circuitbreaker.configs.default.waitDurationInOpenState=10000
-  resilience4j.circuitbreaker.configs.default.permittedNumberOfCallsInHalfOpenState=10
-  
-  # Resilience4j Time Limiter Configuration
-  resilience4j.timelimiter.configs.default.timeoutDuration=5s
-  
-  # OAuth2 Client Configuration (when integrating with external identity providers)
-  #spring.security.oauth2.client.registration.keycloak.client-id=${OAUTH_CLIENT_ID}
-  #spring.security.oauth2.client.registration.keycloak.client-secret=${OAUTH_CLIENT_SECRET}
-  #spring.security.oauth2.client.registration.keycloak.authorization-grant-type=authorization_code
-  #spring.security.oauth2.client.registration.keycloak.scope=openid,profile,email
-  #spring.security.oauth2.client.provider.keycloak.issuer-uri=${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM}
-  
-  # Logging configuration
-  logging.level.root=INFO
-  logging.level.com.alico.gateway=DEBUG
-  logging.level.org.springframework.web=INFO
-  logging.level.org.springframework.cloud.gateway=INFO
+# Logging configuration
+logging:
+  level:
+    root: INFO
+    com.alico.gateway: DEBUG
+    org.springframework.cloud.gateway: INFO
+    org.springframework.web: INFO
+    org.springframework.security: INFO
