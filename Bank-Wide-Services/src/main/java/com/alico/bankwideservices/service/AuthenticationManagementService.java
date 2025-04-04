@@ -1,91 +1,210 @@
 package com.alico.bankwideservices.service;
 
-import com.alico.bankwideservices.entity.TokenEntity;
+import com.alico.bankwideservices.dto.TokenResponseDto;
 import com.alico.bankwideservices.entity.oidc.UserEntity;
-import com.alico.bankwideservices.repository.TokenRepository;
+import com.alico.bankwideservices.exception.OidcException;
 import com.alico.bankwideservices.repository.UserRepository;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
-import java.time.ZoneId;
-import java.util.Date;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 
+/**
+ * Authentication service that uses the enhanced token system
+ */
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class AuthenticationManagementService {
 
-    private final UserRepository userRepo;
-    private final TokenRepository tokenRepo;
+    private final UserRepository userRepository;
+    private final TokenManagementService tokenService;
     private final PartyDataManagementService partyService;
+    private final PasswordEncoder passwordEncoder;
 
-    // For POC only. In production, use a secure approach (env var, secrets manager).
-    private static final String SECRET_KEY = "ORANGES_ARE_STRONG_SECRET";
-    private static final int INITIAL_QUOTA = 10; // for POC
+    /**
+     * Authenticate a user and generate a JWT token
+     *
+     * @param username The username
+     * @param password The password
+     * @param deviceId Unique device identifier
+     * @param deviceType Device type (WEB, MOBILE, etc.)
+     * @param ipAddress Client IP address
+     * @param clientVersion Client application version
+     * @return TokenResponseDto containing token details
+     */
+    @Transactional
+    public TokenResponseDto authenticate(String username,
+                                         String password,
+                                         String deviceId,
+                                         String deviceType,
+                                         String ipAddress,
+                                         String clientVersion,
+                                         String userAgent) {
 
-    public AuthenticationManagementService(UserRepository userRepo,
-                                           TokenRepository tokenRepo,
-                                           PartyDataManagementService partyService) {
-        this.userRepo = userRepo;
-        this.tokenRepo = tokenRepo;
-        this.partyService = partyService;
+        // Validate required parameters
+        validateRequiredParams(username, password, deviceId, deviceType, ipAddress);
+
+        // Look up the user
+        UserEntity user = userRepository.findByPreferredUsername(username)
+                .orElseThrow(() -> OidcException.invalidCredentials());
+
+        // Check if account is locked or disabled
+        validateAccountStatus(user);
+
+        // Validate password
+        if (!passwordEncoder.matches(password, user.getPasswordHash())) {
+            // Increment failed login attempts
+            user.setFailedLoginAttempts(user.getFailedLoginAttempts() + 1);
+
+            // Lock account after 5 failed attempts
+            if (user.getFailedLoginAttempts() >= 5) {
+                user.setLockedUntil(Instant.now().plusSeconds(1800)); // 30 minutes
+                userRepository.save(user);
+                throw OidcException.accountLocked();
+            }
+
+            userRepository.save(user);
+            throw OidcException.invalidCredentials();
+        }
+
+        // Reset failed login attempts on successful login
+        if (user.getFailedLoginAttempts() > 0) {
+            user.setFailedLoginAttempts(0);
+            user.setLockedUntil(null);
+            userRepository.save(user);
+        }
+
+        // Check client version compatibility (optional)
+        validateClientVersion(clientVersion);
+
+        // Set up requested scopes (customizable based on your application needs)
+        Set<String> scopes = determineScopes(user);
+
+        // Record device/party data (out of transaction to avoid rollbacks)
+        partyService.recordPartyData(user.getPreferredUsername(), deviceId, deviceType, ipAddress);
+
+        // Generate token with device binding
+        return tokenService.createTokenForUser(user, deviceId, deviceType, ipAddress, userAgent, scopes);
     }
 
-    public String authenticate(String username, String password,
-                               String deviceId, String deviceType, String ipAddress) {
-        // 1) Lookup user
-        Optional<UserEntity> userOpt = userRepo.findByUsername(username);
-        if (userOpt.isEmpty()) {
-            throw new RuntimeException("User not found or invalid credentials");
+    /**
+     * Determine appropriate scopes for the user
+     */
+    private Set<String> determineScopes(UserEntity user) {
+        Set<String> scopes = new HashSet<>();
+
+        // Basic scopes
+        scopes.add("openid");
+        scopes.add("profile");
+        scopes.add("email");
+
+        // Add role-based scopes
+        Set<String> roleScopes = user.getRoles().stream()
+                .map(role -> "role:" + role.getRoleName().toLowerCase())
+                .collect(Collectors.toSet());
+
+        scopes.addAll(roleScopes);
+
+        // API access scope
+        scopes.add("api");
+
+        return scopes;
+    }
+
+    /**
+     * Validate required parameters
+     */
+    private void validateRequiredParams(String username, String password,
+                                        String deviceId, String deviceType,
+                                        String ipAddress) {
+        if (username == null || username.isBlank()) {
+            throw OidcException.missingParameter("username");
         }
-        UserEntity user = userOpt.get();
 
-        // 2) Check password (POC logic)
-        //    In production, use a real password-hashing check (e.g., BCrypt).
-        if (!"poc123".equals(password) && !password.equals(user.getPasswordHash())) {
-            throw new RuntimeException("Invalid password");
-        }
-        if (Boolean.TRUE.equals(user.isKillSwitchEnabled())) {
-            throw new RuntimeException("User is kill-switched");
+        if (password == null || password.isBlank()) {
+            throw OidcException.missingParameter("password");
         }
 
-        // 3) Generate JWT
-        String tokenId = UUID.randomUUID().toString();
-        Instant now = Instant.now();
-        Instant exp = now.plusSeconds(3600); // 1 hour expiry
+        if (deviceId == null || deviceId.isBlank()) {
+            throw OidcException.missingParameter("deviceId");
+        }
 
-        String jwt = Jwts.builder()
-                .setId(tokenId)             // jti
-                .setSubject(user.getUsername())
-                .claim("role", user.getRoles())     // POC: user has a single role?
-                .claim("profile", user.getProfile())
-                .claim("quota", INITIAL_QUOTA)
-                .claim("createdAt", now.toEpochMilli())
-                .setIssuedAt(Date.from(now))
-                .setExpiration(Date.from(exp))
-                .signWith(Keys.hmacShaKeyFor(SECRET_KEY.getBytes()),SignatureAlgorithm.HS256)
-                .compact();
+        if (deviceType == null || deviceType.isBlank()) {
+            throw OidcException.missingParameter("deviceType");
+        }
 
-        // 4) Save token in DB
-        TokenEntity tok = new TokenEntity();
-        tok.setTokenId(tokenId);
-        tok.setUsername(user.getUsername());
-        tok.setRole(
-                user.getRoles() == null ? null : user.getRoles().iterator().next().getRoleName()
-        );
-        tok.setQuota(INITIAL_QUOTA);
-        tok.setKillSwitch(false);
-        tok.setCreatedAt(LocalDateTime.now());
-        tok.setExpiresAt(LocalDateTime.ofInstant(exp, ZoneId.systemDefault()));
-        tokenRepo.save(tok);
+        if (ipAddress == null || ipAddress.isBlank()) {
+            throw OidcException.missingParameter("ipAddress");
+        }
+    }
 
-        // 5) Record party data (device info, IP)
-        partyService.recordPartyData(user.getUsername(), deviceId, deviceType, ipAddress);
+    /**
+     * Validate account status
+     */
+    private void validateAccountStatus(UserEntity user) {
+        if (user.isKillSwitchEnabled()) {
+            throw OidcException.accountDisabled();
+        }
 
-        return jwt;
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(Instant.now())) {
+            throw OidcException.accountLocked();
+        }
+    }
+
+    /**
+     * Check client version compatibility
+     */
+    private void validateClientVersion(String clientVersion) {
+        if (clientVersion == null) {
+            return; // Allow null for backward compatibility
+        }
+
+        // Example version check logic - in practice, this would check against a minimum supported version
+        try {
+            String[] versionParts = clientVersion.split("\\.");
+            int major = Integer.parseInt(versionParts[0]);
+
+            // Example: Reject any client with major version below 2
+            if (major < 2) {
+                throw OidcException.unsupportedClientVersion();
+            }
+        } catch (Exception e) {
+            // Log invalid version format but continue
+            log.warn("Invalid client version format: {}", clientVersion);
+        }
+    }
+
+    /**
+     * Revoke all tokens for a user
+     */
+    @Transactional
+    public void revokeAllUserTokens(String username) {
+        UserEntity user = userRepository.findByPreferredUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        tokenService.revokeAllUserTokens(user.getId());
+    }
+
+    /**
+     * Kill switch all tokens for a user
+     */
+    @Transactional
+    public void killSwitchUser(String username) {
+        UserEntity user = userRepository.findByPreferredUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        // Kill switch all tokens
+        tokenService.killSwitchAllUserTokens(user.getId());
+
+        // Mark user account as kill switched
+        user.setKillSwitchEnabled(true);
+        userRepository.save(user);
     }
 }

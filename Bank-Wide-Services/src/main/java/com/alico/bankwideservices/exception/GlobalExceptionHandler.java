@@ -24,6 +24,7 @@ import jakarta.validation.ConstraintViolationException;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
@@ -31,36 +32,44 @@ public class GlobalExceptionHandler {
 
     // Authentication exceptions
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<ErrorResponse> handleBadCredentialsException(BadCredentialsException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleBadCredentialsException(BadCredentialsException ex, WebRequest request) {
         logger.warn("Authentication failed: Bad credentials");
-        return createErrorResponse(
+
+        return createOAuthErrorResponse(
+                "invalid_grant",
                 "Invalid credentials",
                 HttpStatus.UNAUTHORIZED,
                 request.getDescription(false));
     }
 
     @ExceptionHandler(UsernameNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleUsernameNotFoundException(UsernameNotFoundException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleUsernameNotFoundException(UsernameNotFoundException ex, WebRequest request) {
         logger.warn("Authentication failed: {}", ex.getMessage());
-        return createErrorResponse(
+
+        return createOAuthErrorResponse(
+                "invalid_grant",
                 "User not found",
                 HttpStatus.UNAUTHORIZED,
                 request.getDescription(false));
     }
 
     @ExceptionHandler(DisabledException.class)
-    public ResponseEntity<ErrorResponse> handleDisabledException(DisabledException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleDisabledException(DisabledException ex, WebRequest request) {
         logger.warn("Authentication failed: Account disabled");
-        return createErrorResponse(
+
+        return createOAuthErrorResponse(
+                "account_disabled",
                 "Account is disabled",
                 HttpStatus.FORBIDDEN,
                 request.getDescription(false));
     }
 
     @ExceptionHandler(LockedException.class)
-    public ResponseEntity<ErrorResponse> handleLockedException(LockedException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleLockedException(LockedException ex, WebRequest request) {
         logger.warn("Authentication failed: Account locked");
-        return createErrorResponse(
+
+        return createOAuthErrorResponse(
+                "account_locked",
                 "Account is locked",
                 HttpStatus.FORBIDDEN,
                 request.getDescription(false));
@@ -68,9 +77,11 @@ public class GlobalExceptionHandler {
 
     // OIDC exceptions
     @ExceptionHandler(OidcException.class)
-    public ResponseEntity<ErrorResponse> handleOidcException(OidcException ex, WebRequest request) {
-        logger.warn("OIDC exception: {}", ex.getMessage());
-        return createErrorResponse(
+    public ResponseEntity<OAuthErrorResponse> handleOidcException(OidcException ex, WebRequest request) {
+        logger.warn("OIDC exception: {} ({})", ex.getMessage(), ex.getErrorCode());
+
+        return createOAuthErrorResponse(
+                ex.getErrorCode(),
                 ex.getMessage(),
                 ex.getStatus(),
                 request.getDescription(false));
@@ -78,18 +89,22 @@ public class GlobalExceptionHandler {
 
     // Authorization exceptions
     @ExceptionHandler(AuthorizationException.class)
-    public ResponseEntity<ErrorResponse> handleAuthorizationException(AuthorizationException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleAuthorizationException(AuthorizationException ex, WebRequest request) {
         logger.warn("Authorization exception: {}", ex.getMessage());
-        return createErrorResponse(
+
+        return createOAuthErrorResponse(
+                "insufficient_scope",
                 ex.getMessage(),
                 ex.getStatus(),
                 request.getDescription(false));
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<ErrorResponse> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleAccessDeniedException(AccessDeniedException ex, WebRequest request) {
         logger.warn("Access denied: {}", ex.getMessage());
-        return createErrorResponse(
+
+        return createOAuthErrorResponse(
+                "insufficient_scope",
                 "Access denied",
                 HttpStatus.FORBIDDEN,
                 request.getDescription(false));
@@ -97,7 +112,7 @@ public class GlobalExceptionHandler {
 
     // Validation exceptions
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ValidationErrorResponse> handleValidationExceptions(MethodArgumentNotValidException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleValidationExceptions(MethodArgumentNotValidException ex, WebRequest request) {
         Map<String, String> errors = new HashMap<>();
         ex.getBindingResult().getAllErrors().forEach(error -> {
             String fieldName = ((FieldError) error).getField();
@@ -105,23 +120,18 @@ public class GlobalExceptionHandler {
             errors.put(fieldName, errorMessage);
         });
 
-        ValidationErrorResponse response = new ValidationErrorResponse(
-                LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                "Validation failed",
-                request.getDescription(false),
-                errors
-        );
-
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        return createOAuthErrorResponse(
+                "invalid_request",
+                "Validation failed: " + errors,
+                HttpStatus.BAD_REQUEST,
+                request.getDescription(false));
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ErrorResponse> handleConstraintViolationException(ConstraintViolationException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleConstraintViolationException(ConstraintViolationException ex, WebRequest request) {
         logger.warn("Validation failed: {}", ex.getMessage());
 
-        // Create structured validation errors without exposing raw exception message
+        // Create structured validation errors
         Map<String, String> validationErrors = new HashMap<>();
         ex.getConstraintViolations().forEach(violation -> {
             String propertyPath = violation.getPropertyPath().toString();
@@ -129,35 +139,48 @@ public class GlobalExceptionHandler {
             validationErrors.put(propertyPath, message);
         });
 
-        ValidationErrorResponse response = new ValidationErrorResponse(
-                LocalDateTime.now(),
-                HttpStatus.BAD_REQUEST.value(),
-                HttpStatus.BAD_REQUEST.getReasonPhrase(),
-                "Validation failed",
-                request.getDescription(false),
-                validationErrors
-        );
-
-        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+        return createOAuthErrorResponse(
+                "invalid_request",
+                "Validation failed: " + validationErrors,
+                HttpStatus.BAD_REQUEST,
+                request.getDescription(false));
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
-    public ResponseEntity<ErrorResponse> handleMissingRequestHeaderException(MissingRequestHeaderException ex, WebRequest request) {
+    public ResponseEntity<OAuthErrorResponse> handleMissingRequestHeaderException(MissingRequestHeaderException ex, WebRequest request) {
         logger.warn("Missing required header: {}", ex.getHeaderName());
-        return createErrorResponse(
+
+        return createOAuthErrorResponse(
+                "invalid_request",
                 "Required header '" + ex.getHeaderName() + "' is missing",
                 HttpStatus.BAD_REQUEST,
                 request.getDescription(false));
     }
 
+    // Catch-all exception handler
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<OAuthErrorResponse> handleGlobalException(Exception ex, WebRequest request) {
+        // Generate a unique error reference for tracking
+        String errorReference = UUID.randomUUID().toString();
 
-    private ResponseEntity<ErrorResponse> createErrorResponse(String message, HttpStatus status, String path) {
-        ErrorResponse errorResponse = new ErrorResponse(
-                LocalDateTime.now(),
-                status.value(),
-                status.getReasonPhrase(),
-                message,
-                path
+        logger.error("Unhandled exception occurred (ref: {})", errorReference, ex);
+
+        return createOAuthErrorResponse(
+                "server_error",
+                "An unexpected error occurred (ref: " + errorReference + ")",
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                request.getDescription(false).replaceAll("uri=.*", "uri=[REDACTED]"));
+    }
+
+    /**
+     * Create an OAuth2-compliant error response
+     */
+    private ResponseEntity<OAuthErrorResponse> createOAuthErrorResponse(String error, String description, HttpStatus status, String path) {
+        OAuthErrorResponse response = new OAuthErrorResponse(
+                error,
+                description,
+                path,
+                LocalDateTime.now()
         );
 
         return ResponseEntity
@@ -165,42 +188,20 @@ public class GlobalExceptionHandler {
                 .header("X-Content-Type-Options", "nosniff")
                 .header("Cache-Control", "no-store")
                 .header("Pragma", "no-cache")
-                .body(errorResponse);
+                .body(response);
     }
 
-    // ******* New Exception Handler for Security Reasons ********
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGlobalException(Exception ex, WebRequest request) {
-        logger.error("Unhandled exception occurred", ex);
-        // Log full exception details but don't expose them in the response
-        return createErrorResponse(
-                "An unexpected error occurred",
-                HttpStatus.INTERNAL_SERVER_ERROR,
-                request.getDescription(false).replaceAll("uri=.*", "uri=[REDACTED]"));
-    }
-
+    /**
+     * OAuth2-compliant error response class
+     */
     @Getter
     @Setter
     @NoArgsConstructor
     @AllArgsConstructor
-    public static class ErrorResponse {
-        private LocalDateTime timestamp;
-        private int status;
+    public static class OAuthErrorResponse {
         private String error;
-        private String message;
+        private String error_description;
         private String path;
-    }
-
-    @Getter
-    @Setter
-    @NoArgsConstructor
-    @AllArgsConstructor
-    public static class ValidationErrorResponse extends ErrorResponse {
-        private Map<String, String> validationErrors;
-
-        public ValidationErrorResponse(LocalDateTime timestamp, int status, String error, String message, String path, Map<String, String> validationErrors) {
-            super(timestamp, status, error, message, path);
-            this.validationErrors = validationErrors;
-        }
+        private LocalDateTime timestamp;
     }
 }

@@ -1,6 +1,6 @@
 package com.alico.bankwideservices.service;
 
-import com.alico.bankwideservices.entity.TokenEntity;
+import com.alico.bankwideservices.entity.oidc.OidcTokenEntity;
 import com.alico.bankwideservices.repository.TokenRepository;
 import org.springframework.stereotype.Service;
 
@@ -16,14 +16,14 @@ public class TokenLifecycleManagementService {
         this.tokenRepo = tokenRepo;
     }
 
-    public Optional<TokenEntity> findToken(String tokenId) {
+    public Optional<OidcTokenEntity> findToken(String tokenId) {
         return tokenRepo.findByTokenId(tokenId);
     }
 
     public boolean decrementQuota(String tokenId) {
-        Optional<TokenEntity> opt = tokenRepo.findByTokenId(tokenId);
+        Optional<OidcTokenEntity> opt = tokenRepo.findByTokenId(tokenId);
         if (opt.isPresent()) {
-            TokenEntity tok = opt.get();
+            OidcTokenEntity tok = opt.get();
             if (Boolean.TRUE.equals(tok.getKillSwitch())) {
                 return false;
             }
@@ -39,7 +39,7 @@ public class TokenLifecycleManagementService {
     }
 
     public void killSwitchToken(String tokenId) {
-        Optional<TokenEntity> opt = tokenRepo.findByTokenId(tokenId);
+        Optional<OidcTokenEntity> opt = tokenRepo.findByTokenId(tokenId);
         opt.ifPresent(tok -> {
             tok.setKillSwitch(true);
             tokenRepo.save(tok);
@@ -49,7 +49,7 @@ public class TokenLifecycleManagementService {
     public void killSwitchUserTokens(String username) {
         // find all tokens for that user, set killSwitch=true
         var allTokens = tokenRepo.findAll();
-        for (TokenEntity t : allTokens) {
+        for (OidcTokenEntity t : allTokens) {
             if (username.equals(t.getUsername())) {
                 t.setKillSwitch(true);
                 tokenRepo.save(t);
