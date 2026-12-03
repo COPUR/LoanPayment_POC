@@ -53,6 +53,13 @@ replay_pid*
 # Python caches & virtualenvs
 __pycache__/
 **/__pycache__/
+build/
+**/build/
+target/
+**/target/
+.gradle/
+**/.gradle/
+__pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
@@ -112,3 +119,12 @@ Thumbs.db
 
 # Nested clone of enterprise-loan-management-system (separate repository)
 loan-management-system/
+node_modules/
+.DS_Store
+.classpath
+.project
+.settings/
+.env
+.env.*
+!.env.example
+# <<< COMPILE & RUNTIME ARTIFACTS GUARDRAILS <<<
