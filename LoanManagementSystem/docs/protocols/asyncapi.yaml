@@ -1,0 +1,103 @@
+asyncapi: 3.0.0
+info:
+  title: Loan Management System Events
+  version: 1.0.0
+  description: Event-driven definitions for the Loan Management System.
+
+servers:
+  production:
+    host: kafka.orange.bank:9092
+    protocol: kafka
+    description: Production Kafka broker
+
+channels:
+  loanEventsChannel:
+    address: loan.events
+    messages:
+      loanCreated:
+        $ref: '#/components/messages/LoanCreatedMessage'
+      installmentPaid:
+        $ref: '#/components/messages/InstallmentPaidMessage'
+      loanFullyPaid:
+        $ref: '#/components/messages/LoanFullyPaidMessage'
+
+operations:
+  sendLoanEvent:
+    action: send
+    channel:
+      $ref: '#/channels/loanEventsChannel'
+    messages:
+      - $ref: '#/channels/loanEventsChannel/messages/loanCreated'
+      - $ref: '#/channels/loanEventsChannel/messages/installmentPaid'
+      - $ref: '#/channels/loanEventsChannel/messages/loanFullyPaid'
+
+components:
+  messages:
+    LoanCreatedMessage:
+      name: LoanCreated
+      title: Loan Created Event
+      summary: Emitted when a new loan is successfully created and approved.
+      payload:
+        $ref: '#/components/schemas/LoanCreatedPayload'
+    
+    InstallmentPaidMessage:
+      name: InstallmentPaid
+      title: Installment Paid Event
+      summary: Emitted when a payment is processed and an installment is marked as paid.
+      payload:
+        $ref: '#/components/schemas/InstallmentPaidPayload'
+        
+    LoanFullyPaidMessage:
+      name: LoanFullyPaid
+      title: Loan Fully Paid Event
+      summary: Emitted when the entire loan is paid off.
+      payload:
+        $ref: '#/components/schemas/LoanFullyPaidPayload'
+
+  schemas:
+    LoanCreatedPayload:
+      type: object
+      properties:
+        loanId:
+          type: integer
+          format: int64
+        customerId:
+          type: integer
+          format: int64
+        loanAmount:
+          type: number
+          format: double
+        numberOfInstallments:
+          type: integer
+        createDate:
+          type: string
+          format: date-time
+          
+    InstallmentPaidPayload:
+      type: object
+      properties:
+        loanId:
+          type: integer
+          format: int64
+        installmentId:
+          type: integer
+          format: int64
+        amountPaid:
+          type: number
+          format: double
+        paymentDate:
+          type: string
+          format: date-time
+
+    LoanFullyPaidPayload:
+      type: object
+      properties:
+        loanId:
+          type: integer
+          format: int64
+        customerId:
+          type: integer
+          format: int64
+        fullyPaidDate:
+          type: string
+          format: date-time

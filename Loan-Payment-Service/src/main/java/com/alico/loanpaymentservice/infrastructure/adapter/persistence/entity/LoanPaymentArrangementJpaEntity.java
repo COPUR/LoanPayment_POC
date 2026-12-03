@@ -1,0 +1,48 @@
+package com.alico.loanpaymentservice.infrastructure.adapter.persistence.entity;
+
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
+import java.time.LocalDateTime;
+import java.math.BigDecimal;
+
+@Entity
+@Getter
+@Setter
+@Table(name = "loan_payment_arrangements")
+public class LoanPaymentArrangementJpaEntity {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(unique = true)
+    private String arrangementUUID;
+
+    private String loanAgreementUUID;
+    private BigDecimal totalAmount;
+    private BigDecimal remainingAmount;
+    private BigDecimal paidAmount;
+    private Integer installmentSize;
+
+    private LocalDateTime expectedPaymentDate;
+
+    @Version
+    private Long arrangementVersion; // For concurrency checks
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.paidAmount = BigDecimal.ZERO; // default
+        this.remainingAmount = this.totalAmount; // default
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
+}

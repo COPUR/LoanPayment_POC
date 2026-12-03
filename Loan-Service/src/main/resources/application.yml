@@ -1,0 +1,59 @@
+spring:
+  application:
+    name: CreditModule
+
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: loan-service-consumer-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        # We need this property to allow "any" types or a specific type
+        spring.json.trusted.packages: "*"
+      topic: pr.loan-operations
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      topic: log.loan-operations
+
+  ldap:
+    urls: ldap://localhost:8389/
+    base: dc=springframework,dc=org
+    username: cn=admin,dc=springframework,dc=org
+    password: admin-password
+    security:
+      ldap:
+        dn-pattern: uid={0},ou=people
+        authorities:
+          group-search-base: ou=groups
+          group-search-filter: member={0}
+server:
+  port: 9091
+
+  datasource:
+    url: jdbc:h2:mem:creditDB.loans;DB_CLOSE_DELAY=-1
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    # This is a placeholder; you need a running Kafka for real usage
+
+security:
+  jwt:
+    secret: "ORANGES_ARE_STRONG_SECRET"
+    #issuer: "LoanApi" no Gateway will handle this
+    issuer-uri: http://localhost:8090/auth/realms/myRealm
+    expiration-minutes: 1440
+
+logging:
+  level:
+    org.springframework.kafka: INFO

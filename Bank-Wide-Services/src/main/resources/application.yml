@@ -1,0 +1,28 @@
+server:
+  port: 8085  # Example port for Bank-Wide-Services
+
+spring:
+  application:
+    name: BankWideService
+  datasource:
+    url: jdbc:h2:mem:bankwideservices;DB_CLOSE_ON_EXIT=FALSE
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update  # for POC auto-creates tables
+    show-sql: true
+
+  #eureka:
+  #  client:
+  #    serviceUrl:
+  #    defaultZone: http://localhost:8761/eureka/
+
+  kafka:
+    bootstrap-servers: localhost:9092
+    # additional Kafka configs if needed
+
+app:
+  security:
+    enabled: true  # <--- if dev environment: false => "no-security" mode (no auth checks)

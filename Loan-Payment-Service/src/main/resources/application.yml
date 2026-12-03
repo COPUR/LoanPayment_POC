@@ -1,0 +1,55 @@
+server:
+    port: 8083
+
+
+spring:
+  console:
+    enabled: true
+    path: /h2-console
+  application:
+       name: LoanPaymentService
+  datasource:
+    url: jdbc:h2:mem:loanpaymentsdb;DB_CLOSE_ON_EXIT=FALSE
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+  ## We rely on schema.sql and data.sql for table creation
+  #spring.jpa.hibernate.ddl-auto=none
+  #
+  ## Show SQL statements in the console/log
+  #spring.jpa.show-sql=true
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/loanPaymentsNoSql?retryWrites=true
+
+  kafka:
+    bootstrap-servers: localhost:9092
+  # If the gateway issues JWTs, we just validate them
+
+logging:
+  config: classpath:log-back.yml
+  level:
+    root: INFO
+
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c
+  zipkin:
+    tracing:
+      endpoint: http://zipkin:9411/api/v2/spans
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true

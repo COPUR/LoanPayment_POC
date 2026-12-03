@@ -1,0 +1,8 @@
+
+.qodo
+/lib/
+/infra/
+/.idea/
+/Loan-Service/gradle/
+/Loan-Payment-Service/src/main/generated/
+/Loan-Service/src/main/generated/

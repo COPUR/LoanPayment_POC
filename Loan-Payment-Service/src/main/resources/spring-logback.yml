@@ -1,0 +1,25 @@
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  level:
+    root: INFO
+    com.alico.loanpayments: DEBUG
+
+appenders:
+  - name: console
+    type: ch.qos.logback.core.ConsoleAppender
+    target: System.out
+    encoder:
+      pattern: ${logging.pattern.console}
+
+loggers:
+  - name: "com.alico.loanpayments"
+    level: DEBUG
+    appenders:
+      - console
+
+  # Root logger
+  - name: "ROOT"
+    level: ${logging.level.root}
+    appenders:
+      - console
