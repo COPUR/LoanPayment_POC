@@ -109,3 +109,6 @@ Thumbs.db
 !.env.example
 !.env.*.example
 # <<< COMPILE & RUNTIME ARTIFACTS GUARDRAILS <<<
+
+# Nested clone of enterprise-loan-management-system (separate repository)
+loan-management-system/
