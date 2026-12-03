@@ -1,0 +1,224 @@
+openapi: 3.1.0
+info:
+  title: Loan Management System API
+  version: 1.0.0
+  description: A backend API for managing loans, following Hexagonal Architecture principles.
+servers:
+  - url: http://localhost:8080
+    description: Local development server
+paths:
+  /api/loans:
+    post:
+      summary: Create a new loan
+      operationId: createLoan
+      security:
+        - basicAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLoanRequest'
+      responses:
+        '201':
+          description: Loan created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+        '400':
+          description: Bad Request (Validation or Domain Exception)
+        '403':
+          description: Forbidden (Requires ADMIN role)
+
+  /api/loans/customer/{customerId}:
+    get:
+      summary: List loans for a specific customer
+      operationId: listLoans
+      security:
+        - basicAuth: []
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: numberOfInstallments
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: isPaid
+          in: query
+          required: false
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: A list of loans
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Loan'
+        '403':
+          description: Forbidden (Cannot access other customer's loans unless ADMIN)
+
+  /api/loans/{loanId}/installments:
+    get:
+      summary: List installments for a specific loan
+      operationId: listInstallments
+      security:
+        - basicAuth: []
+      parameters:
+        - name: loanId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: A list of loan installments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LoanInstallment'
+        '404':
+          description: Loan not found
+
+  /api/loans/{loanId}/payments:
+    post:
+      summary: Process a loan payment
+      operationId: payLoan
+      security:
+        - basicAuth: []
+      parameters:
+        - name: loanId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PaymentRequest'
+      responses:
+        '200':
+          description: Payment processed successfully
+        '400':
+          description: Bad Request (Validation or conditions not met)
+        '404':
+          description: Loan not found
+
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+  schemas:
+    CreateLoanRequest:
+      type: object
+      required:
+        - customerId
+        - amount
+        - interestRate
+        - numberOfInstallments
+      properties:
+        customerId:
+          type: integer
+          format: int64
+        amount:
+          type: number
+          format: double
+          minimum: 0.0
+        interestRate:
+          type: number
+          format: double
+          minimum: 0.1
+          maximum: 0.5
+        numberOfInstallments:
+          type: integer
+          enum: [6, 9, 12, 24]
+
+    PaymentRequest:
+      type: object
+      required:
+        - amount
+      properties:
+        amount:
+          type: number
+          format: double
+          minimum: 0.01
+
+    Loan:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        customerId:
+          type: integer
+          format: int64
+        loanAmount:
+          type: number
+          format: double
+        numberOfInstallment:
+          type: integer
+        createDate:
+          type: string
+          format: date
+        isPaid:
+          type: boolean
+        installments:
+          type: array
+          items:
+            $ref: '#/components/schemas/LoanInstallment'
+
+    LoanInstallment:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        loanId:
+          type: integer
+          format: int64
+        amount:
+          type: number
+          format: double
+        paidAmount:
+          type: number
+          format: double
+        dueDate:
+          type: string
+          format: date
+        paymentDate:
+          type: string
+          format: date
+        isPaid:
+          type: boolean
+
+    Customer:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        surname:
+          type: string
+        creditLimit:
+          type: number
+          format: double
+        usedCreditLimit:
+          type: number
+          format: double

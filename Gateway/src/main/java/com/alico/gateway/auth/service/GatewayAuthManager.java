@@ -13,9 +13,9 @@ public class GatewayAuthManager {
         this.authClient = authClient;
     }
 
-    /**
-     * A method to register a new user from the Gateway side.
-     */
+    /// 
+/// A method to register a new user from the Gateway side.
+///      
     public Mono<RegisterResponse> registerNewUser(RegisterRequest req) {
         return authClient.registerUser(req)
             .doOnNext(resp -> {
@@ -23,10 +23,10 @@ public class GatewayAuthManager {
             });
     }
 
-    /**
-     * A method to login user from Gateway side,
-     * returns the JWT token if success.
-     */
+    /// 
+/// A method to login user from Gateway side,
+/// returns the JWT token if success.
+///      
     public Mono<TokenResponse> loginUser(LoginRequest req) {
         return authClient.login(req)
             .doOnNext(tokenResp -> {

@@ -10,9 +10,9 @@ import java.util.Optional;
 @Repository
 public interface LoanExecutionRepository extends JpaRepository<LoanExecution, Long> {
 
-    /**
-     * Optional custom finder to retrieve a LoanExecution by its unique executionUUID.
-     */
+    /// 
+/// Optional custom finder to retrieve a LoanExecution by its unique executionUUID.
+///      
     Optional<LoanExecution> findByAgreementUUID(String agreementUUID);
     Optional<LoanExecution> findByExecutionUUID(String executionUUID);
     Optional<LoanExecution> findByEnumLoanExecutionStatus(LoanAgreementStatus status);

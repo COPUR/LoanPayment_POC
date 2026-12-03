@@ -11,10 +11,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * RESTful controller for LoanPaymentThreshold management,
- * with GET, POST, PUT endpoints.
- */
+/// 
+/// RESTful controller for LoanPaymentThreshold management,
+/// with GET, POST, PUT endpoints.
+///  
 @RestController
 @RequestMapping("/loan-payment/thresholds")
 public class LoanPaymentThresholdController {

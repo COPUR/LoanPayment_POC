@@ -100,13 +100,13 @@ public class LoanPaymentsController {
         return new ResponseEntity<>(response, headers, HttpStatus.OK);
     }
 
-    /**
-     * Non-DomainFunctional - Validation for Required fields specifically a loan-payment arrangement:
-     * - loanAgreementUUID must not be null/empty
-     * - totalAmount >= 0
-     * - installmentSize >= 1
-     * - optionally validate expectedPaymentDate if required
-     */
+    /// 
+/// Non-DomainFunctional - Validation for Required fields specifically a loan-payment arrangement:
+/// - loanAgreementUUID must not be null/empty
+/// - totalAmount >= 0
+/// - installmentSize >= 1
+/// - optionally validate expectedPaymentDate if required
+///      
     private void validateArrangementCreateRequest(LoanPaymentArrangementCreateRequestDto dto) {
         if (dto.getLoanAgreementUUID() == null || dto.getLoanAgreementUUID().isEmpty()) {
             throw new ResponseStatusException(
@@ -126,12 +126,12 @@ public class LoanPaymentsController {
         // etc  (like non-null expected fields)
     }
 
-    /**
-     * Validate mandatory fields for submitPayment:
-     * - arrangementUUID must not be null/empty
-     * - payAmount must be > 0
-     * - arrangementVersion can be validated if required
-     */
+    /// 
+/// Validate mandatory fields for submitPayment:
+/// - arrangementUUID must not be null/empty
+/// - payAmount must be > 0
+/// - arrangementVersion can be validated if required
+///      
     private void validateSubmitPaymentRequest(SubmitPaymentRequestDto dto) {
         if (dto.getArrangementUUID() == null || dto.getArrangementUUID().isEmpty()) {
             throw new ResponseStatusException(
@@ -155,11 +155,11 @@ public class LoanPaymentsController {
     }
 
     //Business Logical Checks (Using ThresholdService)
-    /**
-     * For arrangement update, we can read a threshold like:
-     *   "MAX_LOANPAYMENT_TOTAL" => maximum totalAmount
-     * If the dto's totalAmount exceeds that threshold, throw 400.
-     */
+    /// 
+/// For arrangement update, we can read a threshold like:
+///   "MAX_LOANPAYMENT_TOTAL" => maximum totalAmount
+/// If the dto's totalAmount exceeds that threshold, throw 400.
+///      
     private void checkArrangementBusinessRules(LoanPaymentArrangementUpdateRequestDto dto) {
         // Example threshold key:
         String maxTotalStr = thresholdService.getThresholdValue("MAX_LOANPAYMENT_TOTAL", "DEFAULT_PRODUCT");
@@ -176,11 +176,11 @@ public class LoanPaymentsController {
         // e.g. "MIN_INSTALLMENT_SIZE"
         // or checking a date is before some threshold, etc.
     }
-    /**
-     * For arrangement creation, we can read a threshold like:
-     *   "MAX_LOANPAYMENT_TOTAL" => maximum totalAmount
-     * If the dto's totalAmount exceeds that threshold, throw 400.
-     */
+    /// 
+/// For arrangement creation, we can read a threshold like:
+///   "MAX_LOANPAYMENT_TOTAL" => maximum totalAmount
+/// If the dto's totalAmount exceeds that threshold, throw 400.
+///      
     private void checkArrangementBusinessRules(LoanPaymentArrangementCreateRequestDto dto) {
         // Example threshold key:
         String maxTotalStr = thresholdService.getThresholdValue("MAX_LOANPAYMENT_TOTAL", "DEFAULT_PRODUCT");
@@ -198,12 +198,12 @@ public class LoanPaymentsController {
         // or checking a date is before some threshold, etc.
     }
 
-    /**
-     * For payment submission, we may read:
-     *   "MAX_ONE_TIME_PAY" => maximum single payment
-     *   "BONUS_RATE" => discount rate if paying early
-     * If payAmount is above the threshold, throw 400, etc.
-     */
+    /// 
+/// For payment submission, we may read:
+///   "MAX_ONE_TIME_PAY" => maximum single payment
+///   "BONUS_RATE" => discount rate if paying early
+/// If payAmount is above the threshold, throw 400, etc.
+///      
     private void checkPaymentBusinessRules(SubmitPaymentRequestDto dto) {
         String maxOneTimePay = thresholdService.getThresholdValue("MAX_ONE_TIME_PAY", "DEFAULT_PRODUCT");
         if (maxOneTimePay != null) {

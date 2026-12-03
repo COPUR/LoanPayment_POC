@@ -10,15 +10,14 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/**
- * A schedular job that runs every few seconds, picks up unprocessed events,
- * publishes them to the appropriate topic(s), and marks them as published.
- * A scheduled job reliably publishes them to:
- * 	•	general-transactions-loanpayment for logging / event streaming / ELK consumption.
- * 	•	loan-updates to notify the loan service that a new payment or arrangement update has occurred.
- *
- * If the Kafka broker is down, the outbox rows remain unpublished and are retried until success. This ensures you never lose events or produce them out-of-transaction.
- */
+/// 
+/// A schedular job that runs every few seconds, picks up unprocessed events,
+/// publishes them to the appropriate topic(s), and marks them as published.
+/// A scheduled job reliably publishes them to:
+/// 	•	general-transactions-loanpayment for logging / event streaming / ELK consumption.
+/// 	•	loan-updates to notify the loan service that a new payment or arrangement update has occurred.
+/// If the Kafka broker is down, the outbox rows remain unpublished and are retried until success. This ensures you never lose events or produce them out-of-transaction.
+///  
 @Component
 public class OutboxPublisher {
 

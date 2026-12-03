@@ -7,11 +7,11 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
 
-/**
- * A client that talks to the "AuthController"
- * in the BankWideCommonServices microservice,
- * handling user creation (register) and login (auth).
- */
+/// 
+/// A client that talks to the "AuthController"
+/// in the BankWideCommonServices microservice,
+/// handling user creation (register) and login (auth).
+///  
 @Service
 @Slf4j
 public class JWTAuthServiceClient {
@@ -25,12 +25,11 @@ public class JWTAuthServiceClient {
                 .build();
     }
 
-    /**
-     * Register (create) a new user.
-     *
-     * @param request user data (username, password, email, roles, etc.)
-     * @return a Mono of RegisterResponse (could contain userId, success msg, etc.)
-     */
+    /// 
+/// Register (create) a new user.
+/// @param request user data (username, password, email, roles, etc.)
+/// @return a Mono of RegisterResponse (could contain userId, success msg, etc.)
+///      
     public Mono<RegisterResponse> registerUser(RegisterRequest request) {
         return webClient.post()
                 .uri("/auth/register")
@@ -43,12 +42,11 @@ public class JWTAuthServiceClient {
                 });
     }
 
-    /**
-     * Login a user, returning a JWT on success.
-     *
-     * @param request includes username/password
-     * @return a Mono<TokenResponse> with the JWT token or error
-     */
+    /// 
+/// Login a user, returning a JWT on success.
+/// @param request includes username/password
+/// @return a Mono<TokenResponse> with the JWT token or error
+///      
     public Mono<TokenResponse> login(LoginRequest request) {
         return webClient.post()
                 .uri("/auth/login")

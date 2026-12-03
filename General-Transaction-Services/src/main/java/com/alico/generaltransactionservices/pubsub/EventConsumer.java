@@ -1,16 +1,16 @@
 package com.alico.generaltransactionservices.pubsub;
 
-import com.alico.generaltransactionservices.entity.EventEntity;
-import com.alico.generaltransactionservices.repository.EventRepository;
+import com.alico.generaltransactionservices.domain.model.Event;
+import com.alico.generaltransactionservices.domain.port.out.EventRepositoryPort;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 @Component
 public class EventConsumer {
 
-    private final EventRepository eventRepo;
+    private final EventRepositoryPort eventRepo;
 
-    public EventConsumer(EventRepository eventRepo) {
+    public EventConsumer(EventRepositoryPort eventRepo) {
         this.eventRepo = eventRepo;
     }
 
@@ -21,9 +21,10 @@ public class EventConsumer {
         // For simplicity, we just store the message as payload
         System.out.println("Received event: " + message);
 
-        EventEntity event = new EventEntity();
+        Event event = new Event();
         event.setEventType("UNKNOWN"); // or parse from message
         event.setPayload(message);
+        event.initialize();
         eventRepo.save(event);
 
         // a logic with call saga or compensation if needed

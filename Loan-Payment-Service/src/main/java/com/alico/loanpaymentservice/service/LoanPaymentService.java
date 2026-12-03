@@ -141,10 +141,10 @@ public class LoanPaymentService {
                 .orElseThrow(() -> new IllegalArgumentException("Arrangement not found"));
     }
 
-    /**
-     * Submits a payment: calculates logic discount/penalty, updates arrangement's remaining/pid amounts,
-     * logs a transaction, and fires an event to the Loan Service to update the agreement with the payment info.
-     */
+    /// 
+/// Submits a payment: calculates logic discount/penalty, updates arrangement's remaining/pid amounts,
+/// logs a transaction, and fires an event to the Loan Service to update the agreement with the payment info.
+///      
     @Transactional
     public SubmitPaymentResponseDto submitPayment(SubmitPaymentRequestDto dto) {
         var arrangement = getArrangement(dto.getArrangementUUID());

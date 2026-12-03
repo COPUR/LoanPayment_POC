@@ -128,3 +128,8 @@ node_modules/
 .env.*
 !.env.example
 # <<< COMPILE & RUNTIME ARTIFACTS GUARDRAILS <<<
+
+# Local Orange_POC extras
+/Loan-Service/gradle/
+/Loan-Payment-Service/src/main/generated/
+/Loan-Service/src/main/generated/

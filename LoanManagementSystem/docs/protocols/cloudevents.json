@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Loan Management System - CloudEvents Mapping",
+  "description": "Defines how the AsyncAPI payloads are wrapped within CloudEvents v1.0 standard envelopes.",
+  "type": "object",
+  "required": [
+    "id",
+    "source",
+    "specversion",
+    "type",
+    "time",
+    "datacontenttype",
+    "data"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "description": "Unique identifier for the event.",
+      "examples": ["A234-1234-1234"]
+    },
+    "source": {
+      "type": "string",
+      "format": "uri-reference",
+      "description": "The context in which an event happened.",
+      "examples": ["/services/loan-management-system"]
+    },
+    "specversion": {
+      "type": "string",
+      "enum": ["1.0"],
+      "description": "The version of the CloudEvents specification which the event uses."
+    },
+    "type": {
+      "type": "string",
+      "description": "Value describing the type of event related to the originating occurrence.",
+      "enum": [
+        "com.orange.loan.created.v1",
+        "com.orange.loan.installment.paid.v1",
+        "com.orange.loan.fullypaid.v1"
+      ]
+    },
+    "datacontenttype": {
+      "type": "string",
+      "enum": ["application/json"],
+      "description": "Content type of the data value."
+    },
+    "time": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Timestamp of when the occurrence happened."
+    },
+    "data": {
+      "type": "object",
+      "description": "The event payload, defined in the AsyncAPI specification.",
+      "oneOf": [
+        {
+          "title": "LoanCreatedPayload",
+          "type": "object",
+          "properties": {
+            "loanId": { "type": "integer" },
+            "customerId": { "type": "integer" },
+            "loanAmount": { "type": "number" },
+            "numberOfInstallments": { "type": "integer" },
+            "createDate": { "type": "string", "format": "date-time" }
+          }
+        },
+        {
+          "title": "InstallmentPaidPayload",
+          "type": "object",
+          "properties": {
+            "loanId": { "type": "integer" },
+            "installmentId": { "type": "integer" },
+            "amountPaid": { "type": "number" },
+            "paymentDate": { "type": "string", "format": "date-time" }
+          }
+        },
+        {
+          "title": "LoanFullyPaidPayload",
+          "type": "object",
+          "properties": {
+            "loanId": { "type": "integer" },
+            "customerId": { "type": "integer" },
+            "fullyPaidDate": { "type": "string", "format": "date-time" }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -16,9 +16,9 @@ import scala.collection.MapOps;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Integration test demonstrating usage of the EmbeddedKafkaBroker interface.
- */
+/// 
+/// Integration test demonstrating usage of the EmbeddedKafkaBroker interface.
+///  
 @SpringBootTest
 @EnableKafka
 @EmbeddedKafka(
@@ -34,10 +34,10 @@ class LoanServiceKafkaIntegrationTest {
     @Autowired
     private EmbeddedKafkaBroker embeddedKafka;
 
-    /**
-     * We typically configure a KafkaTemplate bean in our test config or main config,
-     * pointing to the embedded broker. Alternatively, you can manually create one here.
-     */
+    /// 
+/// We typically configure a KafkaTemplate bean in our test config or main config,
+/// pointing to the embedded broker. Alternatively, you can manually create one here.
+///      
     @Autowired
     private KafkaTemplate<String, String> kafkaTemplate;
 

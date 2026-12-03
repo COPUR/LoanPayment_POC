@@ -20,11 +20,11 @@ public class OutboxPublisher {
         this.kafkaTemplate = kafkaTemplate;
     }
 
-    /**
-     * Runs every 5 seconds.
-     * If Kafka send fails, the transaction is rolled back, so
-     * the event remains unpublished for retry next time.
-     */
+    /// 
+/// Runs every 5 seconds.
+/// If Kafka send fails, the transaction is rolled back, so
+/// the event remains unpublished for retry next time.
+///      
     @Scheduled(fixedRate = 5000)
     @Transactional
     public void publishOutboxEvents() {

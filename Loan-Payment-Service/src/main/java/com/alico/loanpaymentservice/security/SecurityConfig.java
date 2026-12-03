@@ -57,9 +57,9 @@ Typical OIDC <Bearer> JWT token structure is below:
                     // Loan Payment threshold endpoints:
                     // Only admin can create/update thresholds, all authenticated users can read them
                     .requestMatchers(HttpMethod.POST, "/loan-payment/thresholds").hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.PUT, "/loan-payment/thresholds/**").hasRole("ADMIN")
-                    //Authenticated users can read thresholds
-                    .requestMatchers(HttpMethod.GET, "/loan-payment/thresholds/*/*").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/loan-payment/thresholds/// ").hasRole("ADMIN")
+///                     //Authenticated users can read thresholds
+///                     .requestMatchers(HttpMethod.GET, "/loan-payment/thresholds/*").authenticated()
                 .anyRequest().permitAll()
             )
                 // Enable OAuth2 Resource Server for JWT
@@ -69,11 +69,11 @@ Typical OIDC <Bearer> JWT token structure is below:
         return http.build();
     }
 
-    /**
-     * For an OIDC environment, we expect the token to contain
-     * roles in a certain claim. E.g., Keycloak often stores them in `realm_access.roles`.
-     * This method configures how to read that claim and map to ROLE_ authorities.
-     */
+    /// 
+/// For an OIDC environment, we expect the token to contain
+/// roles in a certain claim. E.g., Keycloak often stores them in `realm_access.roles`.
+/// This method configures how to read that claim and map to ROLE_ authorities.
+///      
     @Bean
     public Converter<Jwt, ? extends AbstractAuthenticationToken> jwtAuthenticationConverter() {
         // We create a converter that delegates to a default converter,
@@ -108,12 +108,11 @@ Typical OIDC <Bearer> JWT token structure is below:
         };
     }
 
-    /**
-     * For production, set a jwkSetUri from your OIDC provider
-     * (ex: Keycloak, Auth0, Okta).
-     *
-     * Possibly also set signature algorithms, etc.HmacSHA256
-     */
+    /// 
+/// For production, set a jwkSetUri from your OIDC provider
+/// (ex: Keycloak, Auth0, Okta).
+/// Possibly also set signature algorithms, etc.HmacSHA256
+///      
 
     @Bean
     public JwtDecoder jwtDecoder() {

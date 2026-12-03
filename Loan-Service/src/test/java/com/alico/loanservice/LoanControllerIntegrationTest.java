@@ -13,9 +13,9 @@ import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Tests the REST layer by spinning up the Spring context, but using an in-memory DB (H2).
- */
+/// 
+/// Tests the REST layer by spinning up the Spring context, but using an in-memory DB (H2).
+///  
 @SpringBootTest
 @AutoConfigureMockMvc
 class LoanControllerIntegrationTest {
