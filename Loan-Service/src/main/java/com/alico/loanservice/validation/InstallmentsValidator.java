@@ -3,7 +3,7 @@ package com.alico.loanservice.validation;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-class InstallmentsValidator implements ConstraintValidator<ValidInstallments, Integer> {
+public class InstallmentsValidator implements ConstraintValidator<ValidInstallments, Integer> {
 
     @Override
     public boolean isValid(Integer value, ConstraintValidatorContext context) {

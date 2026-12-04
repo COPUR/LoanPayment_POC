@@ -4,6 +4,7 @@ import com.alico.gateway.auth.JwtTokenService.TokenRecord;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.data.redis.connection.ReactiveRedisConnectionFactory;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.connection.RedisStandaloneConfiguration;
@@ -37,30 +38,11 @@ public class RedisConfiguration {
     private int redisTimeout;
     
     /**
-     * Configure Redis connection factory with proper timeout
+     * Configure shared Lettuce Redis connection factory (supports both reactive and synchronous templates)
      */
     @Bean
-    public ReactiveRedisConnectionFactory reactiveRedisConnectionFactory() {
-        RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
-        config.setHostName(redisHost);
-        config.setPort(redisPort);
-        
-        if (!redisPassword.isEmpty()) {
-            config.setPassword(redisPassword);
-        }
-        
-        LettuceClientConfiguration clientConfig = LettuceClientConfiguration.builder()
-                .commandTimeout(Duration.ofMillis(redisTimeout))
-                .build();
-        
-        return new LettuceConnectionFactory(config, clientConfig);
-    }
-    
-    /**
-     * Configure Redis connection factory for synchronous operations
-     */
-    @Bean
-    public RedisConnectionFactory redisConnectionFactory() {
+    @Primary
+    public LettuceConnectionFactory redisConnectionFactory() {
         RedisStandaloneConfiguration config = new RedisStandaloneConfiguration();
         config.setHostName(redisHost);
         config.setPort(redisPort);

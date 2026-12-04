@@ -1,7 +1,7 @@
 package com.alico.bankwideservices.service;
 
 import com.alico.bankwideservices.events.Token;
-import com.alico.bankwideservices.repository.TokenRepository;
+import com.alico.bankwideservices.repository.DomainTokenStore;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -12,9 +12,9 @@ import java.util.Set;
  */
 public class TokenService {
     
-    private final TokenRepository tokenRepository;
+    private final DomainTokenStore tokenRepository;
     
-    public TokenService(TokenRepository tokenRepository) {
+    public TokenService(DomainTokenStore tokenRepository) {
         this.tokenRepository = tokenRepository;
     }
     

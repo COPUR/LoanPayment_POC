@@ -1,0 +1,10 @@
+title = "LoanPayment_POC Gitleaks Baseline"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore transient GitHub Actions checkout credentials in .git metadata"
+paths = [
+  '''\.git/.*'''
+]

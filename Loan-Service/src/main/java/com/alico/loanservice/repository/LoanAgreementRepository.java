@@ -19,7 +19,5 @@ public interface LoanAgreementRepository extends JpaRepository<LoanAgreement, Lo
 
 
     List<LoanAgreement> findLoanAgreementsByPayerCIF(@Param("payerCIF") String payerCIF);
-        Optional<LoanAgreement> findByAgreementUUID(String uuid);
-
-    Optional<LoanAgreement> findByLoanAgreementUUID(String loanAgreementUUID);
+    Optional<LoanAgreement> findByAgreementUUID(String uuid);
 }

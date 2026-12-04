@@ -4,8 +4,6 @@ package com.alico.loanpaymentservice.entity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.LocalDateTime;
 
@@ -19,7 +17,6 @@ import java.time.LocalDateTime;
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(nullable = false)
-    @JdbcTypeCode(SqlTypes.LONG32NVARCHAR)
     private Long id;
 
     @Column(name = "threshold_key", nullable = false, unique = true)
@@ -32,7 +29,7 @@ import java.time.LocalDateTime;
         private Long tresholdVersion;
 
         @Column(name = "product_code", nullable = false)
-        private String product_code;
+        private String productCode;
 
         @Column(name = "description")
         private String description;
