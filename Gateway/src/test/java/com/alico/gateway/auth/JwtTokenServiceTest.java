@@ -1,19 +1,43 @@
 package com.alico.gateway.auth;
 
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureException;
+import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 class JwtTokenServiceTest {
 
+    private static final String TEST_SECRET = "unit-test-hmac-signing-key-32bytes!!";
+
     private JwtTokenService jwtTokenService;
+    private Map<String, JwtTokenService.TokenRecord> store;
 
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setup() {
-        jwtTokenService = new JwtTokenService();
+        store = new HashMap<>();
+        RedisTemplate<String, JwtTokenService.TokenRecord> redisTemplate = mock(RedisTemplate.class);
+        ValueOperations<String, JwtTokenService.TokenRecord> valueOps = mock(ValueOperations.class);
+
+        when(redisTemplate.opsForValue()).thenReturn(valueOps);
+        when(valueOps.get(anyString())).thenAnswer(inv -> store.get(inv.<String>getArgument(0)));
+        doAnswer(inv -> {
+            store.put(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(valueOps).set(anyString(), any(JwtTokenService.TokenRecord.class));
+        when(redisTemplate.expire(anyString(), anyLong(), any(TimeUnit.class))).thenReturn(true);
+        when(redisTemplate.delete(anyString())).thenAnswer(inv -> store.remove(inv.<String>getArgument(0)) != null);
+
+        jwtTokenService = new JwtTokenService(redisTemplate, TEST_SECRET, 24, 100, "BankAPI");
     }
 
     @Test
@@ -21,34 +45,38 @@ class JwtTokenServiceTest {
         String sub = "user123";
         String[] roles = { "admin", "customer" };
 
-        // first call => creates new token
         String token = jwtTokenService.getOrCreateToken(sub, roles);
         assertNotNull(token);
 
-        // second call => should return same token if not expired
         String token2 = jwtTokenService.getOrCreateToken(sub, roles);
         assertEquals(token, token2);
     }
 
     @Test
-    void testValidateToken() {
+    void testValidateTokenAndClaimsAndQuotaAndRevoke() {
         String sub = "testUser";
         String[] roles = { "sudo" };
-        String token = jwtTokenService.getOrCreateToken(sub, roles);
+        String token = jwtTokenService.getOrCreateToken(sub, roles, "client-a");
 
         assertTrue(jwtTokenService.validateToken(token));
         assertEquals(sub, jwtTokenService.getSub(token));
-        String[] fetchedRoles = jwtTokenService.getRoles(token);
-        assertArrayEquals(roles, fetchedRoles);
+        assertEquals("client-a", jwtTokenService.getClientId(token));
+        assertArrayEquals(roles, jwtTokenService.getRoles(token));
+        assertEquals(100, jwtTokenService.getQuota(token));
+
+        assertTrue(jwtTokenService.decrementQuota(token));
+        assertEquals(99, jwtTokenService.getQuota(token));
+
+        jwtTokenService.revokeToken(token);
+        assertFalse(jwtTokenService.validateToken(token));
     }
 
     @Test
     void testInvalidToken() {
-        String invalidToken = "abc.def.ghi";
+        String validToken = jwtTokenService.getOrCreateToken("user1", new String[]{"customer"});
+        String invalidToken = validToken.substring(0, validToken.length() - 1)
+                + (validToken.endsWith("A") ? "B" : "A");
         assertFalse(jwtTokenService.validateToken(invalidToken));
-        // optionally test that getSub(...) with invalid token throws error
-        assertThrows(SignatureException.class, () -> {
-            jwtTokenService.getSub(invalidToken);
-        });
+        assertThrows(JwtException.class, () -> jwtTokenService.getSub(invalidToken));
     }
 }

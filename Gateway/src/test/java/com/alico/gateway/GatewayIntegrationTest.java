@@ -1,24 +1,71 @@
 package com.alico.gateway;
 
 import com.alico.gateway.auth.JwtTokenService;
-import com.alico.gateway.filter.AuthAndLoggingFilter;
+import com.sun.net.httpserver.HttpServer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.*;
+import org.mockito.Mockito;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.cloud.gateway.test.support.AutoConfigureWebGateway;
+import org.springframework.data.redis.core.ReactiveRedisTemplate;
+import org.springframework.data.redis.core.ReactiveValueOperations;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import reactor.core.publisher.Mono;
 
-import static org.mockito.ArgumentMatchers.any;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest(classes = GatewayApplication.class, webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureWebTestClient
-@AutoConfigureWebGateway
+@AutoConfigureWebTestClient(timeout = "10000")
 class GatewayIntegrationTest {
+
+    private static HttpServer downstreamServer;
+
+    @BeforeAll
+    static void startDownstreamStub() throws IOException {
+        downstreamServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        downstreamServer.createContext("/", exchange -> {
+            byte[] body = "{\"id\":\"123\",\"status\":\"OK\"}".getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "application/json");
+            exchange.sendResponseHeaders(200, body.length);
+            try (OutputStream os = exchange.getResponseBody()) {
+                os.write(body);
+            }
+        });
+        downstreamServer.start();
+    }
+
+    @AfterAll
+    static void stopDownstreamStub() {
+        if (downstreamServer != null) {
+            downstreamServer.stop(0);
+        }
+    }
+
+    @DynamicPropertySource
+    static void registerDownstreamProperties(DynamicPropertyRegistry registry) {
+        registry.add("services.loan.url",
+                () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
+    }
 
     @Autowired
     private WebTestClient webTestClient;
@@ -29,44 +76,72 @@ class GatewayIntegrationTest {
     @MockBean
     private KafkaProducer<String, String> mockKafkaProducer;
 
+    @MockBean
+    private RedisTemplate<String, JwtTokenService.TokenRecord> redisTemplate;
+
+    @MockBean(name = "reactiveLongRedisTemplate")
+    private ReactiveRedisTemplate<String, Long> reactiveLongRedisTemplate;
+
+    @MockBean(name = "reactiveRedisObjectTemplate")
+    private ReactiveRedisTemplate<String, Object> reactiveRedisObjectTemplate;
+
+    private final Map<String, JwtTokenService.TokenRecord> store = new ConcurrentHashMap<>();
+
     @BeforeEach
+    @SuppressWarnings("unchecked")
     void setup() {
         Mockito.reset(mockKafkaProducer);
+        store.clear();
+
+        ValueOperations<String, JwtTokenService.TokenRecord> valueOps = mock(ValueOperations.class);
+        when(redisTemplate.opsForValue()).thenReturn(valueOps);
+        when(valueOps.get(anyString())).thenAnswer(inv -> store.get(inv.<String>getArgument(0)));
+        doAnswer(inv -> {
+            store.put(inv.getArgument(0), inv.getArgument(1));
+            return null;
+        }).when(valueOps).set(anyString(), any(JwtTokenService.TokenRecord.class));
+        when(redisTemplate.expire(anyString(), anyLong(), any(TimeUnit.class))).thenReturn(true);
+
+        ReactiveValueOperations<String, Long> reactiveLongOps = mock(ReactiveValueOperations.class);
+        when(reactiveLongRedisTemplate.opsForValue()).thenReturn(reactiveLongOps);
+        when(reactiveLongOps.get(anyString())).thenReturn(Mono.empty());
+        when(reactiveLongOps.set(anyString(), anyLong())).thenReturn(Mono.just(true));
+        when(reactiveLongRedisTemplate.expire(anyString(), any(Duration.class))).thenReturn(Mono.just(true));
+
+        ReactiveValueOperations<String, Object> reactiveObjOps = mock(ReactiveValueOperations.class);
+        when(reactiveRedisObjectTemplate.opsForValue()).thenReturn(reactiveObjOps);
+        when(reactiveObjOps.get(anyString())).thenReturn(Mono.empty());
+        when(reactiveObjOps.set(anyString(), any())).thenReturn(Mono.just(true));
+        when(reactiveRedisObjectTemplate.expire(anyString(), any(Duration.class))).thenReturn(Mono.just(true));
     }
 
     @Test
     void testAuthorizedRequest() {
-        // 1) create a token
         String sub = "testUser";
         String[] roles = { "customer" };
         String token = tokenService.getOrCreateToken(sub, roles);
 
-        // 2) call GET /loan/123 with Bearer token
         webTestClient.get().uri("/loan/123")
-            .header("Authorization", "Bearer " + token)
-            .exchange()
-            .expectStatus().isOk();  // means it was routed to loan-service (which might be not up, in POC we get a 200 or 404?)
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk();
 
-        // 3) verify mockKafkaProducer was used
         Mockito.verify(mockKafkaProducer, Mockito.atLeastOnce())
-            .send(Mockito.any(ProducerRecord.class));
+                .send(Mockito.any(ProducerRecord.class), any());
     }
 
     @Test
     void testUnauthorizedRequest() {
-        // no token
         webTestClient.get().uri("/loan/123")
-            .exchange()
-            .expectStatus().isUnauthorized();
+                .exchange()
+                .expectStatus().isUnauthorized();
 
-        // or use an invalid token
         webTestClient.get().uri("/loan/123")
-            .header("Authorization", "Bearer sahte.token.123")
-            .exchange()
-            .expectStatus().isUnauthorized();
+                .header("Authorization", "Bearer invalid.jwt.token")
+                .exchange()
+                .expectStatus().isUnauthorized();
 
-        // ensure no Kafka logs
-        Mockito.verify(mockKafkaProducer, Mockito.never())
-            .send(any(ProducerRecord.class));
+        Mockito.verify(mockKafkaProducer, Mockito.atLeastOnce())
+                .send(argThat(record -> record.value() != null && record.value().contains("AUTH_FAILURE")), any());
     }
 }

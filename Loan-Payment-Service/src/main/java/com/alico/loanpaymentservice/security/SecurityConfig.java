@@ -1,12 +1,11 @@
 package com.alico.loanpaymentservice.security;
 
-import com.nimbusds.oauth2.sdk.auth.Secret;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -17,9 +16,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
-import javax.crypto.SecretKeyFactory;
+import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
-import java.security.spec.KeySpec;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Map;
 
@@ -116,16 +115,9 @@ Typical OIDC <Bearer> JWT token structure is below:
      */
 
     @Bean
-    public JwtDecoder jwtDecoder() {
-        String fake_SECRET_KEY = "ORANGES_ARE_STRONG_SECRET";
-        try {
-            // For a real implementation, use a public key or JWK
-            KeySpec fakeKeySpec = new SecretKeySpec(fake_SECRET_KEY.getBytes(), "HmacSHA256");
-            new Secret(fake_SECRET_KEY);
-            return NimbusJwtDecoder.withSecretKey(
-                    SecretKeyFactory.getInstance("HmacSHA256").generateSecret(fakeKeySpec)).build();
-        } catch (Exception e) {
-            throw new BadCredentialsException("Invalid JWT setup", e);
-        }
+    public JwtDecoder jwtDecoder(
+            @Value("${security.jwt.secret:ORANGES_ARE_STRONG_TEST_SECRET_KEY_256}") String jwtSecret) {
+        SecretKey secretKey = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        return NimbusJwtDecoder.withSecretKey(secretKey).build();
     }
 }

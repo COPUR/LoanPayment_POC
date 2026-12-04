@@ -6,8 +6,8 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ServerWebExchange;
 
@@ -29,7 +29,7 @@ public class AuditLogService {
     private final ObjectMapper objectMapper;
     
     public AuditLogService(
-            KafkaProducer<String, String> kafkaProducer,
+            @Nullable KafkaProducer<String, String> kafkaProducer,
             @Value("${kafka.audit.topic:gateway-audit}") String auditTopic,
             ObjectMapper objectMapper) {
         this.kafkaProducer = kafkaProducer;
@@ -132,6 +132,9 @@ public class AuditLogService {
      * Publish event to Kafka
      */
     private void publishAuditEvent(String key, Map<String, Object> eventData) {
+        if (kafkaProducer == null) {
+            return;
+        }
         try {
             String eventJson = objectMapper.writeValueAsString(eventData);
             ProducerRecord<String, String> record = new ProducerRecord<>(

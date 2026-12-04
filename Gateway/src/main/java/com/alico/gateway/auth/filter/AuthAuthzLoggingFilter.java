@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.web.server.ServerWebExchange;
 import org.springframework.web.server.WebFilter;
 import reactor.core.publisher.Mono;
@@ -21,17 +22,11 @@ public class AuthAuthzLoggingFilter {
     private final String auditTopic;
 
     public AuthAuthzLoggingFilter(JwtTokenService tokenService,
-                                  @Value("${kafka.bootstrapServers:localhost:9092}") String bootstrapServers,
+                                  @Nullable KafkaProducer<String, String> kafkaProducer,
                                   @Value("${kafka.auditTopic:gateway-audit}") String auditTopic) {
         this.tokenService = tokenService;
         this.auditTopic = auditTopic;
-
-        // Minimal Kafka producer creation
-        Properties props = new Properties();
-        props.put("bootstrap.servers", bootstrapServers);
-        props.put("key.serializer", "org.apache.kafka.common.serialization.StringSerializer");
-        props.put("value.serializer", "org.apache.kafka.common.serialization.StringSerializer");
-        this.kafkaProducer = new KafkaProducer<>(props);
+        this.kafkaProducer = kafkaProducer;
     }
 
     /**
@@ -64,9 +59,11 @@ public class AuthAuthzLoggingFilter {
 
             // (for demonstration, we might not do advanced resource-based checks here)
             // 4) Log to Kafka
-            String logMsg = "Authenticated user=" + sub + " roles=" + String.join(",", roles)
-                    + " path=" + path;
-            kafkaProducer.send(new ProducerRecord<>(auditTopic, sub, logMsg));
+            if (kafkaProducer != null) {
+                String logMsg = "Authenticated user=" + sub + " roles=" + String.join(",", roles)
+                        + " path=" + path;
+                kafkaProducer.send(new ProducerRecord<>(auditTopic, sub, logMsg));
+            }
 
             // 5) proceed
             return chain.filter(exchange);

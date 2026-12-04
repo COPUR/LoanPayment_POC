@@ -4,6 +4,7 @@ import com.alico.loanservice.entity.LoanAgreement;
 import com.alico.loanservice.entity.LoanExecution;
 import com.fasterxml.classmate.AnnotationOverrides;
 import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -12,6 +13,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Builder
+@AllArgsConstructor
 @Getter
 public class LoanResponseDto {
 

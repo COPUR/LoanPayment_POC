@@ -5,7 +5,7 @@ import com.alico.loanpaymentservice.entity.LoanPaymentArrangement;
 import com.alico.loanpaymentservice.entity.LoanPaymentTx;
 import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentArrangementRepository;
-import com.alico.loanpaymentservice.entity.LoanPaymentTxRepository;
+import com.alico.loanpaymentservice.repository.LoanPaymentTxRepository;
 import com.alico.loanpaymentservice.service.LoanPaymentService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;

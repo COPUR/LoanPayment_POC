@@ -2,6 +2,20 @@ spring:
   application:
     name: CreditModule
 
+  datasource:
+    url: jdbc:h2:mem:creditDB.loans;DB_CLOSE_DELAY=-1
+    driverClassName: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+
+  sql:
+    init:
+      mode: never
 
   kafka:
     bootstrap-servers: localhost:9092
@@ -11,7 +25,6 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        # We need this property to allow "any" types or a specific type
         spring.json.trusted.packages: "*"
       topic: pr.loan-operations
     producer:
@@ -30,30 +43,20 @@ spring:
         authorities:
           group-search-base: ou=groups
           group-search-filter: member={0}
+
 server:
   port: 9091
 
-  datasource:
-    url: jdbc:h2:mem:creditDB.loans;DB_CLOSE_DELAY=-1
-    driverClassName: org.h2.Driver
-    username: sa
-    password:
-  jpa:
-    hibernate:
-      ddl-auto: none
-    show-sql: true
-
-  kafka:
-    bootstrap-servers: localhost:9092
-    # This is a placeholder; you need a running Kafka for real usage
-
 security:
   jwt:
-    secret: "ORANGES_ARE_STRONG_SECRET"
-    #issuer: "LoanApi" no Gateway will handle this
+    secret: ${JWT_SECRET:dev-only-loan-service-placeholder-secret}
     issuer-uri: http://localhost:8090/auth/realms/myRealm
     expiration-minutes: 1440
 
 logging:
   level:
     org.springframework.kafka: INFO
+
+eureka:
+  client:
+    enabled: ${EUREKA_ENABLED:false}

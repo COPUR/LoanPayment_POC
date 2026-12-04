@@ -32,7 +32,7 @@ public class LoanPaymentThresholdService {
 
         LoanPaymentThreshold entity = new LoanPaymentThreshold();
         entity.setThresholdKey(req.getThresholdKey());
-        entity.setProduct_code(req.getProductCode());
+        entity.setProductCode(req.getProductCode());
         entity.setThresholdValue(req.getThresholdValue());
         entity.setTresholdVersion(req.getTresholdVersion() != null ? req.getTresholdVersion() : 1);
         entity.setDescription(req.getDescription());
@@ -72,7 +72,7 @@ public class LoanPaymentThresholdService {
             // Or create a new record if doesn't exist
             LoanPaymentThreshold newThreshold = new LoanPaymentThreshold();
             newThreshold.setThresholdKey(thresholdKey);
-            newThreshold.setProduct_code(productCode);
+            newThreshold.setProductCode(productCode);
             newThreshold.setThresholdValue(newValue);
             newThreshold.setTresholdVersion(newVersion == null ? 1 : newVersion);
             newThreshold.setCreatedAt(LocalDateTime.now());
