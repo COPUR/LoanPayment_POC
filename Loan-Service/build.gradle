@@ -1,9 +1,9 @@
 plugins {
 	id 'java'
+	id 'jacoco'
 	id 'org.springframework.boot' version '3.4.1'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'org.hibernate.orm' version '6.6.4.Final'
-	id 'org.graalvm.buildtools.native' version '0.10.4'
 }
 
 group = 'com.alico'
@@ -11,7 +11,7 @@ version = '0.0.1-SNAPSHOT'
 sourceCompatibility = '21'
 java {
 	toolchain {
-		languageVersion = JavaLanguageVersion.of(23)
+		languageVersion = JavaLanguageVersion.of(21)
 	}
 }
 
@@ -27,6 +27,7 @@ dependencies {
 	// Web, JPA, H2
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	runtimeOnly 'com.h2database:h2'
 
 	// Security + JWT
@@ -37,60 +38,38 @@ dependencies {
 
 	// Spring for Apache Kafka
 	implementation 'org.springframework.kafka:spring-kafka'
+	testImplementation 'org.springframework.kafka:spring-kafka-test'
 
 	// Springdoc OpenAPI
-	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.1.0'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.5'
 
 	// Testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-
-	// For Kafka integration tests
-	testImplementation 'org.springframework.kafka:spring-kafka-test'
-
-	// If using embedded DB for integration tests
 	testImplementation 'com.h2database:h2'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-
-	// lombok
+	// lombok (version managed by Spring Boot BOM for Java 21 compatibility) & mapstruct
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
+	testCompileOnly 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+	implementation 'org.mapstruct:mapstruct:1.6.3'
+	annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+	annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
 
 	implementation 'org.springframework.cloud:spring-cloud-starter-netflix-eureka-client'
-	implementation 'org.springframework.cloud:spring-cloud-starter-zookeeper-discovery'
 	implementation 'org.javamoney:moneta:1.4.2'
-	implementation 'org.projectlombok:lombok'
+	implementation 'javax.money:money-api:1.1'
+	implementation 'javax.validation:validation-api:2.0.1.Final'
 
-	runtimeOnly 'com.h2database:h2'
-
-	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
-	testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine'
-	testRuntimeOnly 'org.junit.vintage:junit-vintage-engine'
-	testRuntimeOnly 'org.mockito:mockito-junit-jupiter'
-	testRuntimeOnly 'org.mockito:mockito-core'
-	testRuntimeOnly 'org.mockito:mockito-junit-jupiter'
-	//ELK dependencies
+	// ELK dependencies
 	implementation 'org.springframework.boot:spring-boot-starter-data-elasticsearch'
 	implementation 'net.logstash.logback:logstash-logback-encoder:7.0.1'
-	//KAFKA
-	implementation 'org.springframework.kafka:spring-kafka'
-	testImplementation 'org.springframework.kafka:spring-kafka-test'
-	// Spring Security
-	implementation 'org.springframework.boot:spring-boot-starter-security'
 
 	// Spring LDAP
 	implementation 'org.springframework.ldap:spring-ldap-core'
 	implementation 'org.springframework.security:spring-security-ldap'
-	compileOnly 'org.projectlombok:lombok:1.18.28'
-	annotationProcessor 'org.projectlombok:lombok:1.18.28'
-	// H2 Database
-	implementation 'com.h2database:h2'
-	// Spring Data JPA
-	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-	implementation 'org.springframework.boot:spring-boot-starter-validation'
-	implementation 'org.projectlombok:lombok:1.18.24'
-	annotationProcessor 'org.projectlombok:lombok:1.18.24'
-	implementation 'javax.money:money-api:1.1'
-	implementation 'javax.validation:validation-api:2.0.1.Final'
+
 	implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j'
 	implementation 'io.github.resilience4j:resilience4j-spring-boot3'
 	implementation 'io.github.resilience4j:resilience4j-circuitbreaker'
@@ -99,11 +78,6 @@ dependencies {
 	implementation 'io.micrometer:micrometer-tracing-bridge-brave'
 	implementation 'io.zipkin.reporter2:zipkin-reporter-brave'
 }
-
-tasks.named('test') {
-	useJUnitPlatform()
-}
-
 
 dependencyManagement {
 	imports {
@@ -119,12 +93,42 @@ hibernate {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	finalizedBy jacocoTestReport
 }
 
-graalvmNative {
-	binaries {
-		main {
-			buildArgs.add('--initialize-at-build-time=org.springframework.cloud.context.scope.refresh.RefreshScope')
+jacoco {
+	toolVersion = '0.8.14'
+}
+
+jacocoTestReport {
+	dependsOn test
+	reports {
+		xml.required = true
+		html.required = true
+	}
+}
+
+jacocoTestCoverageVerification {
+	dependsOn jacocoTestReport
+	violationRules {
+		rule {
+			element = 'CLASS'
+			includes = [
+				'com.alico.loanservice.service.LoanService',
+				'com.alico.loanservice.service.LoanUpdateProcessor',
+				'com.alico.loanservice.validation.InstallmentsValidator',
+				'com.alico.loanservice.config.SecurityConfig',
+				'com.alico.loanservice.dto.LoanResponseDto'
+			]
+			limit {
+				counter = 'LINE'
+				value = 'COVEREDRATIO'
+				minimum = 0.85
+			}
 		}
 	}
+}
+
+tasks.named('check') {
+	dependsOn jacocoTestCoverageVerification
 }

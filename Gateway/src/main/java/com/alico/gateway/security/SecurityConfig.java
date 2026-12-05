@@ -16,10 +16,9 @@ public class SecurityConfig {
         http
             .csrf(ServerHttpSecurity.CsrfSpec::disable)
             .authorizeExchange(exchanges -> exchanges
-                // Allow actuator and swagger endpoints
-                .pathMatchers("/actuator/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
-                // All other requests require authentication
-                .anyExchange().authenticated()
+                // Allow actuator, swagger, and OIDC login endpoints; Gateway GlobalFilters handle route JWT enforcement
+                .pathMatchers("/actuator/**", "/swagger-ui/**", "/v3/api-docs/**", "/oidc/**").permitAll()
+                .anyExchange().permitAll()
             )
             // Envoy / Kong Mesh intercepts requests, does DPoP/JWT validation, and injects X-User-Context
             .addFilterAt(new PreAuthWebFilter(), SecurityWebFiltersOrder.AUTHENTICATION);

@@ -20,7 +20,7 @@ public class LoanPaymentTxJpaEntity {
     // Many PaymentTx can link to one arrangement
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "arrangement_id")
-    private LoanPaymentArrangement arrangement;
+    private LoanPaymentArrangementJpaEntity arrangement;
 
     private BigDecimal payAmount;
     private BigDecimal discount;

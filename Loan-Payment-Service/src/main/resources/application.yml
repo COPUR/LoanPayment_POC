@@ -31,7 +31,6 @@ spring:
   # If the gateway issues JWTs, we just validate them
 
 logging:
-  config: classpath:log-back.yml
   level:
     root: INFO
 

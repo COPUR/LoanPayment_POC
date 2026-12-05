@@ -16,7 +16,7 @@ public class LoanRedistributionJpaEntity {
 
     @ManyToOne
     @JoinColumn(name="loan_agreement_id", nullable = false)
-    private LoanAgreement loanAgreement;
+    private LoanAgreementJpaEntity loanAgreement;
 
     @Lob
     private String details; // JSON or text describing how installments are redistributed

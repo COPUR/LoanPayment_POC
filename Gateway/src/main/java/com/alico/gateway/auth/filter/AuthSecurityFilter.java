@@ -36,12 +36,11 @@ public class AuthSecurityFilter implements WebFilter {
     private final RateLimitService rateLimitService;
     private final AuditLogService auditLogService;
     private final TokenQuotaService quotaService;
-    private final List<String> publicPaths = Arrays.asList("/oidc/login", "/public/");
-
     // Endpoints that don't require authentication
     private final List<String> publicPaths = Arrays.asList(
             "/oidc/login",
             "/oidc/register",
+            "/public/",
             "/actuator/health",
             "/actuator/info",
             "/v3/api-docs"

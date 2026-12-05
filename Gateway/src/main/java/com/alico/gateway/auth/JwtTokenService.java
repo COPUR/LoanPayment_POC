@@ -43,6 +43,13 @@ public class JwtTokenService {
     }
 
     /**
+     * Creates or retrieves an existing valid token for a user with default client ID.
+     */
+    public String getOrCreateToken(String sub, String[] roles) {
+        return getOrCreateToken(sub, roles, "default");
+    }
+
+    /**
      * Creates or retrieves an existing valid token for a user
      */
     public String getOrCreateToken(String sub, String[] roles, String clientId) {
@@ -198,15 +205,12 @@ public class JwtTokenService {
     /**
      * Record for token storage in Redis
      */
+    @lombok.Data
+    @lombok.NoArgsConstructor
+    @lombok.AllArgsConstructor
     public static class TokenRecord {
-        String token;
-        long expiry;
-        int quota;
-
-        public TokenRecord(String token, long expiry, int quota) {
-            this.token = token;
-            this.expiry = expiry;
-            this.quota = quota;
-        }
+        private String token;
+        private long expiry;
+        private int quota;
     }
 }

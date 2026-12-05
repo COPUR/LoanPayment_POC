@@ -22,7 +22,6 @@ public class LoanPaymentArrangement {
 
     private LocalDateTime expectedPaymentDate;
 
-    @Version
     private Long arrangementVersion; // For concurrency checks
 
     private LocalDateTime createdAt;
@@ -34,7 +33,6 @@ public class LoanPaymentArrangement {
         this.remainingAmount = this.totalAmount; // default
     }
 
-    @PreUpdate
     void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }

@@ -1,6 +1,5 @@
 package com.alico.bankwideservices.infrastructure.adapter.persistence.entity;
 
-import com.alico.bankwideservices.infrastructure.adapter.persistence.entity.RoleEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -29,5 +28,5 @@ public class ApiResourceJpaEntity {
             joinColumns = @JoinColumn(name="api_id"),
             inverseJoinColumns = @JoinColumn(name="role_id")
     )
-    private Set<RoleEntity> allowedRoles = new HashSet<>();
+    private Set<RoleJpaEntity> allowedRoles = new HashSet<>();
 }

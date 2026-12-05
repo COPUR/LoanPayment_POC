@@ -1,6 +1,5 @@
 package com.alico.loanservice;
 
-import com.alico.loanservice.dto.LoanRequestDto;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,12 +9,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.is;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/// 
-/// Tests the REST layer by spinning up the Spring context, but using an in-memory DB (H2).
-///  
 @SpringBootTest
 @AutoConfigureMockMvc
 class LoanControllerIntegrationTest {
@@ -26,15 +24,18 @@ class LoanControllerIntegrationTest {
     @Test
     @DisplayName("POST /loan - should create a new loan and return 201")
     void testCreateLoan() throws Exception {
-        // Example JSON
         String loanRequestJson = """
             {
-              "agreementUUID": "test-agreement-1234",
+              "agreementUUID": "test-agreement-root-1",
               "loanProductType": "PERSONAL",
               "interestRate": 5.5,
               "loanServiceFees": 50.0,
-              "monetaryAmount": 10000.00,
-              "installments": 12
+              "payeeCif": "CIF-001",
+              "loanAmount": 10000.00,
+              "installments": 12,
+              "enumLoanAgreementStatus": "ACTIVE",
+              "loanCurrency": "USD",
+              "loanVersion": 0
             }
             """;
 
@@ -42,16 +43,35 @@ class LoanControllerIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loanRequestJson))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.agreement.agreementUUID", is("test-agreement-1234")));
+                .andExpect(jsonPath("$.loanAgreementDto.agreementUUID", is("test-agreement-root-1")));
     }
 
     @Test
     @DisplayName("GET /loan/{loanId} - should fetch loan details")
     void testGetLoanDetails() throws Exception {
-        // Suppose we have a loan with ID "test-agreement-1234" created previously
-        mockMvc.perform(get("/loan/{loanId}", "test-agreement-1234")
+        String loanRequestJson = """
+            {
+              "agreementUUID": "test-agreement-root-2",
+              "loanProductType": "PERSONAL",
+              "interestRate": 5.5,
+              "loanServiceFees": 50.0,
+              "payeeCif": "CIF-002",
+              "loanAmount": 10000.00,
+              "installments": 12,
+              "enumLoanAgreementStatus": "ACTIVE",
+              "loanCurrency": "USD",
+              "loanVersion": 0
+            }
+            """;
+
+        mockMvc.perform(post("/loan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(loanRequestJson))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/loan/{loanId}", "test-agreement-root-2")
                         .param("object", "agreement"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.agreement.agreementUUID", is("test-agreement-1234")));
+                .andExpect(jsonPath("$.loanAgreementDto.agreementUUID", is("test-agreement-root-2")));
     }
 }

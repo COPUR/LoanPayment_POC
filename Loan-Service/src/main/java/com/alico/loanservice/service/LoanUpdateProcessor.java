@@ -25,7 +25,7 @@ public class LoanUpdateProcessor {
 
         // 1) retrieve the relevant loan
         String loanAgreementUUID = payload.loanAgreementUUID();
-        Optional<LoanAgreement> optLoan = loanRepo.findByLoanAgreementUUID(loanAgreementUUID);
+        Optional<LoanAgreement> optLoan = loanRepo.findByAgreementUUID(loanAgreementUUID);
         if (optLoan.isEmpty()) {
             // Optionally handle unknown loan case
             throw new IllegalStateException("Loan not found for UUID=" + loanAgreementUUID);

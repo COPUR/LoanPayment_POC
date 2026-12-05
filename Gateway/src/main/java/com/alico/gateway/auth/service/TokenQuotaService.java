@@ -111,10 +111,18 @@ public class TokenQuotaService {
         }
     }
     
+    public int getQuota(String token) {
+        return tokenService.getQuota(token);
+    }
+
+    public String getSub(String token) {
+        return tokenService.getSub(token);
+    }
+
     /**
      * Get when a user's quota will reset
      */
-    private LocalDateTime getQuotaResetTime(String username) {
+    public LocalDateTime getQuotaResetTime(String username) {
         try {
             String resetKey = "quota:reset:" + username;
             String resetTimeStr = (String) redisTemplate.opsForValue().get(resetKey).block();

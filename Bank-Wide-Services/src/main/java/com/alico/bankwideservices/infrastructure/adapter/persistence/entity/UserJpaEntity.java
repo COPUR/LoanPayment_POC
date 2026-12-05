@@ -37,7 +37,7 @@ public class UserJpaEntity {
             joinColumns = @JoinColumn(name="user_id"),
             inverseJoinColumns = @JoinColumn(name="role_id")
     )
-    private Set<RoleEntity> roles = new HashSet<>();
+    private Set<RoleJpaEntity> roles = new HashSet<>();
 
 
 }

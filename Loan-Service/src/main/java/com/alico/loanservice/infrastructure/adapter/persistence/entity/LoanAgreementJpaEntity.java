@@ -1,13 +1,12 @@
 package com.alico.loanservice.infrastructure.adapter.persistence.entity;
 
+import com.alico.loanservice.entity.LoanAgreementStatus;
+import com.alico.loanservice.entity.LoanCurrency;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.validator.constraints.UUID;
-import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -21,7 +20,6 @@ import java.time.LocalDateTime;
 public class LoanAgreementJpaEntity {
 
     @Id
-    @UUID
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 

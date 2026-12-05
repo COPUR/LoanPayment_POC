@@ -1,7 +1,9 @@
 package com.alico.loanservice.infrastructure.adapter.persistence.entity;
 
+import com.alico.loanservice.entity.LoanAgreementStatus;
 import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.springframework.format.annotation.DateTimeFormat;
 
@@ -18,6 +20,7 @@ import java.time.LocalDate;
 )
 @Getter
 @Setter
+@NoArgsConstructor
 public class LoanExecutionJpaEntity {
 
     @Id
@@ -42,7 +45,7 @@ public class LoanExecutionJpaEntity {
     @Column(name = "disbursement_date")
     private LocalDate disbursementDate;
 
-    public LoanExecution(String agreementUUID, LoanAgreementStatus enumLoanExecutionStatus) {
+    public LoanExecutionJpaEntity(String agreementUUID, LoanAgreementStatus enumLoanExecutionStatus) {
         this.agreementUUID = agreementUUID;
         this.enumLoanExecutionStatus = enumLoanExecutionStatus;
     }

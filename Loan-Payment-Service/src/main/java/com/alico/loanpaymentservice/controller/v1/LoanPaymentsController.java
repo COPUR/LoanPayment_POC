@@ -11,7 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
-@RestController
+@RestController("loanPaymentsControllerV1")
 @RequestMapping("/api/v1/payment/loan")
 public class LoanPaymentsController {
 

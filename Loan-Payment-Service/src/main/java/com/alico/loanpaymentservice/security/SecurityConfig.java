@@ -1,12 +1,11 @@
 package com.alico.loanpaymentservice.security;
 
-import com.nimbusds.oauth2.sdk.auth.Secret;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -17,9 +16,9 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 
-import javax.crypto.SecretKeyFactory;
+import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
-import java.security.spec.KeySpec;
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Map;
 
@@ -57,9 +56,9 @@ Typical OIDC <Bearer> JWT token structure is below:
                     // Loan Payment threshold endpoints:
                     // Only admin can create/update thresholds, all authenticated users can read them
                     .requestMatchers(HttpMethod.POST, "/loan-payment/thresholds").hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.PUT, "/loan-payment/thresholds/// ").hasRole("ADMIN")
-///                     //Authenticated users can read thresholds
-///                     .requestMatchers(HttpMethod.GET, "/loan-payment/thresholds/*").authenticated()
+                    .requestMatchers(HttpMethod.PUT, "/loan-payment/thresholds/**").hasRole("ADMIN")
+                    //Authenticated users can read thresholds
+                    .requestMatchers(HttpMethod.GET, "/loan-payment/thresholds/*/*").authenticated()
                 .anyRequest().permitAll()
             )
                 // Enable OAuth2 Resource Server for JWT
@@ -69,11 +68,11 @@ Typical OIDC <Bearer> JWT token structure is below:
         return http.build();
     }
 
-    /// 
-/// For an OIDC environment, we expect the token to contain
-/// roles in a certain claim. E.g., Keycloak often stores them in `realm_access.roles`.
-/// This method configures how to read that claim and map to ROLE_ authorities.
-///      
+    /**
+     * For an OIDC environment, we expect the token to contain
+     * roles in a certain claim. E.g., Keycloak often stores them in `realm_access.roles`.
+     * This method configures how to read that claim and map to ROLE_ authorities.
+     */
     @Bean
     public Converter<Jwt, ? extends AbstractAuthenticationToken> jwtAuthenticationConverter() {
         // We create a converter that delegates to a default converter,
@@ -108,23 +107,17 @@ Typical OIDC <Bearer> JWT token structure is below:
         };
     }
 
-    /// 
-/// For production, set a jwkSetUri from your OIDC provider
-/// (ex: Keycloak, Auth0, Okta).
-/// Possibly also set signature algorithms, etc.HmacSHA256
-///      
+    /**
+     * For production, set a jwkSetUri from your OIDC provider
+     * (ex: Keycloak, Auth0, Okta).
+     *
+     * Possibly also set signature algorithms, etc.HmacSHA256
+     */
 
     @Bean
-    public JwtDecoder jwtDecoder() {
-        String fake_SECRET_KEY = "ORANGES_ARE_STRONG_SECRET";
-        try {
-            // For a real implementation, use a public key or JWK
-            KeySpec fakeKeySpec = new SecretKeySpec(fake_SECRET_KEY.getBytes(), "HmacSHA256");
-            new Secret(fake_SECRET_KEY);
-            return NimbusJwtDecoder.withSecretKey(
-                    SecretKeyFactory.getInstance("HmacSHA256").generateSecret(fakeKeySpec)).build();
-        } catch (Exception e) {
-            throw new BadCredentialsException("Invalid JWT setup", e);
-        }
+    public JwtDecoder jwtDecoder(
+            @Value("${security.jwt.secret:ORANGES_ARE_STRONG_TEST_SECRET_KEY_256}") String jwtSecret) {
+        SecretKey secretKey = new SecretKeySpec(jwtSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        return NimbusJwtDecoder.withSecretKey(secretKey).build();
     }
 }

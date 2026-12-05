@@ -8,10 +8,11 @@ import com.alico.loanpaymentservice.nosql.LoanPaymentAuditRepository;
 import com.alico.loanpaymentservice.outbox.events.OutboxEvent;
 import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentArrangementRepository;
-import com.alico.loanpaymentservice.entity.LoanPaymentTxRepository;
+import com.alico.loanpaymentservice.repository.LoanPaymentTxRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.transaction.Transactional;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -33,7 +34,7 @@ public class LoanPaymentService {
             LoanPaymentArrangementRepository arrangementRepo,
             LoanPaymentTxRepository paymentTxRepo,
             KafkaTemplate<String, String> kafkaTemplate,
-            LoanPaymentAuditRepository auditRepo,
+            @Nullable LoanPaymentAuditRepository auditRepo,
             OutboxEventRepository outboxRepo,
             ObjectMapper objectMapper
     ) {

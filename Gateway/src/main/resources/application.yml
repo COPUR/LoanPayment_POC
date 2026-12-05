@@ -63,11 +63,6 @@ spring:
               args:
                 name: paymentServiceCircuitBreaker
                 fallbackUri: forward:/fallback/payment-service
-      
-      default-filters:
-        - name: RequestEnrichmentFilter
-        - name: JwtAuthenticationFilter
-        - name: RateLimitingFilter
 
 # Kafka configuration
 kafka:

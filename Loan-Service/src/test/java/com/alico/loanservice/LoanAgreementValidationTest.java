@@ -1,22 +1,20 @@
 package com.alico.loanservice;
 
-import com.alico.loanservice.entity.LoanAgreement;
-import org.javamoney.moneta.Money;
+import com.alico.loanservice.dto.LoanRequestDto;
+import com.alico.loanservice.entity.LoanAgreementStatus;
+import com.alico.loanservice.entity.LoanCurrency;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validation;
+import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
 
-import javax.money.Monetary;
-import javax.validation.ConstraintViolation;
-import javax.validation.Validation;
-import javax.validation.Validator;
-import javax.validation.ValidatorFactory;
-import java.util.Map;
+import java.math.BigDecimal;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@SpringBootTest
 public class LoanAgreementValidationTest {
 
     private Validator validator;
@@ -27,23 +25,35 @@ public class LoanAgreementValidationTest {
         validator = factory.getValidator();
     }
 
+    private LoanRequestDto validRequest(int installments) {
+        LoanRequestDto dto = new LoanRequestDto();
+        dto.setAgreementUUID("agreement-1");
+        dto.setInterestRate(BigDecimal.valueOf(5.5));
+        dto.setLoanProductType("PERSONAL");
+        dto.setLoanServiceFees(BigDecimal.valueOf(50.0));
+        dto.setPayeeCif("CIF-123");
+        dto.setInstallments(installments);
+        dto.setLoanAmount(BigDecimal.valueOf(10000.0));
+        dto.setEnumLoanAgreementStatus(LoanAgreementStatus.ACTIVE);
+        dto.setLoanCurrency(LoanCurrency.USD);
+        dto.setLoanVersion(0L);
+        return dto;
+    }
+
     @Test
     public void testValidLoanAgreement() {
-        LoanAgreement loanAgreement = new LoanAgreement(
-         );
-
-        Set<ConstraintViolation<LoanAgreement>> violations = validator.validate(loanAgreement);
+        LoanRequestDto request = validRequest(12);
+        Set<ConstraintViolation<LoanRequestDto>> violations = validator.validate(request);
         assertEquals(0, violations.size());
     }
 
     @Test
     public void testInvalidInstallments() {
-        LoanAgreement loanAgreement = new LoanAgreement(
-
-        );
-
-        Set<ConstraintViolation<LoanAgreement>> violations = validator.validate(loanAgreement);
+        LoanRequestDto request = validRequest(7);
+        Set<ConstraintViolation<LoanRequestDto>> violations = validator.validate(request);
         assertEquals(1, violations.size());
-        assertEquals("Installments must be one of the following values: 3, 6, 9, 12", violations.iterator().next().getMessage());
+        assertEquals(
+                "Installments must be one of the following values: 3, 6, 9, 12",
+                violations.iterator().next().getMessage());
     }
 }

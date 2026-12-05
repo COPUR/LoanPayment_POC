@@ -1,5 +1,6 @@
 plugins {
     id 'java'
+    id 'jacoco'
     id 'org.springframework.boot' version '3.4.2'
     id 'io.spring.dependency-management' version '1.1.7'
 }
@@ -9,7 +10,7 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(23)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -18,9 +19,9 @@ repositories {
 }
 
 dependencies {
-
-    // Core Spring Boot (REST endpoints, actuator)
+    // Core Spring Boot (REST endpoints, actuator, security)
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
     // Data JPA for storing events/transactions in DB
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     // H2 in-memory DB for local dev/POC
@@ -29,23 +30,18 @@ dependencies {
     // Kafka for event streaming
     implementation 'org.springframework.kafka:spring-kafka'
 
-    //lombok
-    implementation 'org.projectlombok:lombok:1.18.24'
-    compileOnly 'org.projectlombok:lombok:1.18.24'
-    annotationProcessor 'org.projectlombok:lombok:1.18.24'
-    // implementation 'org.springframework.boot:spring-boot-starter-data-elasticsearch'
+    // lombok (version managed by Spring Boot BOM for Java 21 compatibility)
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+    testCompileOnly 'org.projectlombok:lombok'
+    testAnnotationProcessor 'org.projectlombok:lombok'
 
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
-    // Kafka test
     testImplementation 'org.springframework.kafka:spring-kafka-test'
-
-    implementation 'org.springframework.boot:spring-boot-starter'
-    testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-    implementation 'com.networknt:json-schema-validator:1.0.75'  // Use the latest version
-
+    implementation 'com.networknt:json-schema-validator:1.0.75'
 }
 
 tasks.named('test') {

@@ -35,7 +35,6 @@ public class OutboxEvent  {
         this.updatedAt = this.createdAt;
     }
 
-    @PreUpdate
     public void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
