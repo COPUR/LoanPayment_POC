@@ -1,0 +1,61 @@
+# LoanPayment_POC Cumulative Regression Manifest — ELMS-76 (LP-P0-FIX)
+# Builds on LP-baseline.manifest; verified on OpenJDK 25.0.4.1 LTS (Gradle 9.9.2, Spring Boot 3.5.16)
+card: ELMS-76 (LP-P0-FIX)
+parent_manifest: regression/LP-baseline.manifest
+supersedes_known_wrong:
+  - com.alico.loanservice.service.LoanUpdateProcessorTest: fixed hardcoded +1000 bug; now asserts exact paidAmount subtraction, txId redelivery idempotency, non-null txId check, non-negative floor, and validation.
+
+summary:
+  modules: 5
+  tests_total: 78
+  failures: 0
+  errors: 0
+  skipped: 0
+  weighted_line_coverage: 1312/2279 (57.57%)
+
+modules:
+  Gateway:
+    tests_total: 20
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 433/530 (81.70%)
+    elms76_changes:
+      - GatewayFilterConfiguration preserves full /api/v1/loan/** and /api/v1/payment/** paths without prefix stripping; duplicate YAML route definitions removed; FallbackController accepts all HTTP methods (POST/PUT/DELETE/GET -> 503).
+  Bank-Wide-Services:
+    tests_total: 17
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 181/700 (25.86%)
+  Loan-Service:
+    tests_total: 22
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 280/347 (80.69%)
+    elms76_changes:
+      - LoanUpdateProcessor subtracts exact paidAmount with ProcessedLoanPaymentEvent txId idempotency, rejects null txId, and enforces >=0 balance floor.
+      - LoanUpdateListener propagates RuntimeExceptions to DefaultErrorHandler + DeadLetterPublishingRecoverer (loan-updates.DLT) with non-retryable IllegalArgumentException/JsonProcessingException; StringDeserializer aligned.
+      - LoanService.updateLoan emits valid JSON payloads to general-transactions-loans and general-transactions-loan-execution.
+      - schema.sql synced with processed_loan_payment_events table.
+  Loan-Payment-Service:
+    tests_total: 16
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 364/502 (72.51%)
+    elms76_changes:
+      - SubmitPayment supports Idempotency-Key + SHA-256 requestFingerprint (incl. paymentDate; idempotent 200 replay, 409 Conflict on mismatch; DataIntegrityViolationException mapped cleanly to 409).
+      - Overpayment caps applied reduction at remaining due, routes excess into unappliedSuspense (>= 0 CHECK), and suppresses zero-amount LOAN_UPDATE outbox events on pure-suspense payments.
+      - SecurityConfig disables CSRF for stateless Bearer JWT endpoints and enforces authentication on /api/v1/payment/loan/** and /payment/loan/**; legacy controller aligned with Idempotency-Key + unappliedSuspenseAmount.
+      - db_schema.sql synced with unapplied_suspense CHECK >= 0 and loan_payment_tx idempotency/allocation columns.
+  General-Transaction-Services:
+    tests_total: 3
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 54/200 (27.00%)
+    elms76_changes:
+      - EventConsumer subscribes to aligned topics and rejects malformed JSON payloads.
+      - KafkaConfig adds DefaultErrorHandler + DeadLetterPublishingRecoverer (<topic>.DLT) with non-retryable IllegalArgumentException.

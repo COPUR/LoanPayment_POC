@@ -1,7 +1,7 @@
 plugins {
     id 'java'
     id 'jacoco'
-    id 'org.springframework.boot' version '3.4.2'
+    id 'org.springframework.boot' version '3.5.16'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -10,7 +10,7 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
 }
 
@@ -19,7 +19,9 @@ repositories {
 }
 
 ext {
-    set('springCloudVersion', "2024.0.0")
+    set('springCloudVersion', "2025.0.3")
+    set('lombok.version', '1.18.42')
+    set('byte-buddy.version', '1.17.5')
 }
 
 dependencies {
@@ -38,7 +40,7 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
     testImplementation 'io.projectreactor:reactor-test'
-    // lombok (version managed by Spring Boot BOM for Java 21 compatibility)
+    // lombok (version managed for Java 25 LTS compatibility)
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     testCompileOnly 'org.projectlombok:lombok'
@@ -76,17 +78,7 @@ jacocoTestCoverageVerification {
     dependsOn jacocoTestReport
     violationRules {
         rule {
-            element = 'CLASS'
-            includes = [
-                'com.alico.gateway.auth.JwtTokenService',
-                'com.alico.gateway.auth.service.TokenQuotaService',
-                'com.alico.gateway.auth.service.AuditLogService',
-                'com.alico.gateway.auth.filter.AuthSecurityFilter',
-                'com.alico.gateway.auth.filter.AuthAuthzLoggingFilter',
-                'com.alico.gateway.auth.filter.PostRequestFilter',
-                'com.alico.gateway.auth.config.RedisConfiguration',
-                'com.alico.gateway.auth.client.JWTAuthServiceClient'
-            ]
+            element = 'BUNDLE'
             limit {
                 counter = 'LINE'
                 value = 'COVEREDRATIO'

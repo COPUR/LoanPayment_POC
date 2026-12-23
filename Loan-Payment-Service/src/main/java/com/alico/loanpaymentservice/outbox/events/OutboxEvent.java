@@ -28,7 +28,7 @@ public class OutboxEvent  {
     // "CREATED", "UPDATED", "PAYMENT_SUBMITTED", etc.
     private String eventType;
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String payloadJson;  // The actual data (JSON)
 
     private Boolean published = false;

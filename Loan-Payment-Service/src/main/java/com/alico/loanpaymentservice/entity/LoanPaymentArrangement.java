@@ -17,13 +17,16 @@ public class LoanPaymentArrangement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
+    @Column(name = "arrangement_uuid", unique = true)
     private String arrangementUUID;
 
+    @Column(name = "loan_agreement_uuid")
     private String loanAgreementUUID;
     private BigDecimal totalAmount;
     private BigDecimal remainingAmount;
     private BigDecimal paidAmount;
+    @Column(name = "unapplied_suspense", nullable = false)
+    private BigDecimal unappliedSuspense = BigDecimal.ZERO;
     private Integer installmentSize;
 
     private LocalDateTime expectedPaymentDate;
@@ -39,6 +42,7 @@ public class LoanPaymentArrangement {
         this.createdAt = LocalDateTime.now();
         this.paidAmount = BigDecimal.ZERO; // default
         this.remainingAmount = this.totalAmount; // default
+        this.unappliedSuspense = BigDecimal.ZERO;
     }
 
     @PreUpdate

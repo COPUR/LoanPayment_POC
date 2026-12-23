@@ -18,7 +18,7 @@ public class LoanRedistribution {
     @JoinColumn(name="loan_agreement_id", nullable = false)
     private LoanAgreement loanAgreement;
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String details; // JSON or text describing how installments are redistributed
 
 

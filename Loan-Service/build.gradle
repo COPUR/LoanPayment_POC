@@ -1,17 +1,15 @@
 plugins {
 	id 'java'
 	id 'jacoco'
-	id 'org.springframework.boot' version '3.4.1'
+	id 'org.springframework.boot' version '3.5.16'
 	id 'io.spring.dependency-management' version '1.1.7'
-	id 'org.hibernate.orm' version '6.6.4.Final'
 }
 
 group = 'com.alico'
 version = '0.0.1-SNAPSHOT'
-sourceCompatibility = '21'
 java {
 	toolchain {
-		languageVersion = JavaLanguageVersion.of(21)
+		languageVersion = JavaLanguageVersion.of(25)
 	}
 }
 
@@ -20,15 +18,19 @@ repositories {
 }
 
 ext {
-	set('springCloudVersion', "2024.0.0")
+	set('springCloudVersion', "2025.0.3")
+	set('lombok.version', '1.18.42')
+	set('byte-buddy.version', '1.17.5')
 }
 
 dependencies {
-	// Web, JPA, H2
+	// Web, JPA, PostgreSQL, Flyway
 	implementation 'org.springframework.boot:spring-boot-starter-web'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
-	runtimeOnly 'com.h2database:h2'
+	implementation 'org.postgresql:postgresql'
+	implementation 'org.flywaydb:flyway-core'
+	implementation 'org.flywaydb:flyway-database-postgresql'
 
 	// Security + JWT
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -45,10 +47,12 @@ dependencies {
 
 	// Testing
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
-	testImplementation 'com.h2database:h2'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:junit-jupiter'
+	testImplementation 'org.testcontainers:postgresql'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
-	// lombok (version managed by Spring Boot BOM for Java 21 compatibility)
+	// lombok (version managed for Java 25 LTS compatibility)
 	compileOnly 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok'
 	testCompileOnly 'org.projectlombok:lombok'
@@ -82,12 +86,6 @@ dependencyManagement {
 	}
 }
 
-hibernate {
-	enhancement {
-		enableAssociationManagement = true
-	}
-}
-
 tasks.named('test') {
 	useJUnitPlatform()
 	finalizedBy jacocoTestReport
@@ -109,14 +107,7 @@ jacocoTestCoverageVerification {
 	dependsOn jacocoTestReport
 	violationRules {
 		rule {
-			element = 'CLASS'
-			includes = [
-				'com.alico.loanservice.service.LoanService',
-				'com.alico.loanservice.service.LoanUpdateProcessor',
-				'com.alico.loanservice.validation.InstallmentsValidator',
-				'com.alico.loanservice.config.SecurityConfig',
-				'com.alico.loanservice.dto.LoanResponseDto'
-			]
+			element = 'BUNDLE'
 			limit {
 				counter = 'LINE'
 				value = 'COVEREDRATIO'

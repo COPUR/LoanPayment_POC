@@ -22,13 +22,13 @@ import java.time.Duration;
 @Configuration
 public class GatewayFilterConfiguration {
 
-    @Value("${services.loan.url:http://loan-service:8081}")
+    @Value("${services.loan.url:http://loan-service:8082}")
     private String loanServiceUrl;
     
     @Value("${services.payment.url:http://loan-payment-service:8083}")
     private String paymentServiceUrl;
     
-    @Value("${services.bankwide.url:http://bank-wide-services:8085}")
+    @Value("${services.bankwide.url:http://bankwide-services:8081}")
     private String bankWideServicesUrl;
     
     /**
@@ -37,22 +37,20 @@ public class GatewayFilterConfiguration {
     @Bean
     public RouteLocator customRouteLocator(RouteLocatorBuilder builder) {
         return builder.routes()
-                // Loan Service
-                .route("loan-service", r -> r.path("/loan/**")
+                // Loan Service (preserve full /api/v1/loan path for downstream LoanControllerV1)
+                .route("loan-service", r -> r.path("/api/v1/loan", "/api/v1/loan/**", "/loan", "/loan/**")
                         .filters(f -> f
                                 .circuitBreaker(c -> c
                                         .setName("loanServiceCircuitBreaker")
-                                        .setFallbackUri("forward:/fallback/loan"))
-                                .rewritePath("/loan/(?<segment>.*)", "/${segment}"))
+                                        .setFallbackUri("forward:/fallback/loan")))
                         .uri(loanServiceUrl))
                 
-                // Payment Service
-                .route("payment-service", r -> r.path("/payment/**")
+                // Payment Service (preserve full /api/v1/payment path for downstream LoanPaymentsController)
+                .route("payment-service", r -> r.path("/api/v1/payment", "/api/v1/payment/**", "/payment", "/payment/**")
                         .filters(f -> f
                                 .circuitBreaker(c -> c
                                         .setName("paymentServiceCircuitBreaker")
-                                        .setFallbackUri("forward:/fallback/payment"))
-                                .rewritePath("/payment/(?<segment>.*)", "/${segment}"))
+                                        .setFallbackUri("forward:/fallback/payment")))
                         .uri(paymentServiceUrl))
                 
                 // Bank-Wide Services

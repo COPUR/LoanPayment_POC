@@ -1,5 +1,6 @@
 package com.alico.loanservice.controller;
 
+import com.alico.loanservice.AbstractPostgresTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,7 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-class LoanControllerIntegrationTest {
+class LoanControllerIntegrationTest extends AbstractPostgresTest {
 
     @Autowired
     private MockMvc mockMvc;

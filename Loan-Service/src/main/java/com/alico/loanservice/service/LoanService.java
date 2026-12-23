@@ -109,9 +109,14 @@ public class LoanService {
         LoanExecution execution = new LoanExecution(agreement.getAgreementUUID(), LoanAgreementStatus.PREPARED);
 
         kafkaTemplate.send("general-transactions-loans",
-                "LoanUpdated: " + updated.getAgreementUUID());
+                toJson(java.util.Map.of(
+                        "eventType", "LOAN_UPDATED",
+                        "agreementUUID", String.valueOf(updated.getAgreementUUID()))));
         kafkaTemplate.send("general-transactions-loan-execution",
-                "ExecutionPrepared: " + execution.getExecutionUUID());
+                toJson(java.util.Map.of(
+                        "eventType", "EXECUTION_PREPARED",
+                        "executionUUID", String.valueOf(execution.getExecutionUUID()),
+                        "agreementUUID", String.valueOf(updated.getAgreementUUID()))));
         return toLoanResponseDto(updated, execution, "all");
     }
 
@@ -150,7 +155,7 @@ public class LoanService {
         outboxRepo.save(event);
     }
 
-    private String toJson(LoanAgreement entity) {
+    private String toJson(Object entity) {
         try {
             return objectMapper.writeValueAsString(entity);
         } catch (Exception e) {

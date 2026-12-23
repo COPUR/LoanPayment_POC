@@ -1,0 +1,130 @@
+# LoanPayment_POC Cumulative Regression Baseline Manifest (ELMS-75 / LP-BASE)
+# Generated from unfiltered JaCoCo and JUnit test runs on OpenJDK 25.0.4.1 LTS (Gradle 9.9.2, Spring Boot 3.5.16)
+runtime: Java 25 LTS (OpenJDK 25.0.4.1 / Eclipse Temurin 25, Gradle 9.9.2, Spring Boot 3.5.16, JaCoCo 0.8.14)
+jacoco_policy: unfiltered bundle-wide LINE coverage (includes allow-list removed; check enforces >= 0.85 per module)
+summary:
+  modules: 5
+  tests_total: 72
+  failures: 0
+  errors: 0
+  skipped: 0
+  weighted_line_coverage: 1151/2131 (54.01%)
+
+known_wrong_tests:
+  - module: Loan-Service
+    test: com.alico.loanservice.service.LoanUpdateProcessorTest.processesLoanUpdateEventAndRejectsUnknownLoan()
+    classification: known-wrong-superseded-by-ELMS-76
+    reason: Preserved per never-delete rule; asserts legacy hardcoded +1000 loan adjustment that ELMS-76 replaces with deterministic principal/interest/fee repayment allocation.
+
+modules:
+  Gateway:
+    jacoco:
+      LINE: 427/532 (80.26%)
+      BRANCH: 61/80 (76.25%)
+      INSTRUCTION: 1821/2242 (81.22%)
+    tests_count: 20
+    tests:
+      - PASS: com.alico.gateway.GatewayApplicationTests.contextLoads()
+      - PASS: com.alico.gateway.GatewayIntegrationTest.testAuthorizedRequest()
+      - PASS: com.alico.gateway.GatewayIntegrationTest.testUnauthorizedRequest()
+      - PASS: com.alico.gateway.auth.JwtTokenServiceTest.testValidateTokenAndClaimsAndQuotaAndRevoke()
+      - PASS: com.alico.gateway.auth.JwtTokenServiceTest.testInvalidToken()
+      - PASS: com.alico.gateway.auth.JwtTokenServiceTest.testGetOrCreateToken_NewUser()
+      - PASS: com.alico.gateway.auth.RateLimitServiceTest.testAllowRequest_QuotaExceeded()
+      - PASS: com.alico.gateway.auth.RateLimitServiceTest.testAllowRequest_FirstRequest()
+      - PASS: com.alico.gateway.auth.RateLimitServiceTest.testAllowRequest_WithinQuota()
+      - PASS: com.alico.gateway.auth.client.JWTAuthServiceClientTest.registerUserAndLoginSuccessAndErrorBranches()
+      - PASS: com.alico.gateway.auth.filter.AuthAuthzLoggingFilterTest.worksWithoutKafkaProducer()
+      - PASS: com.alico.gateway.auth.filter.AuthAuthzLoggingFilterTest.enforcesAuthOnProtectedRoutesAndAllowsOidcBypass()
+      - PASS: com.alico.gateway.auth.filter.PostRequestFilterTest.filtersSuccessfulQuotaRoutesAndSkipsNonQuotaOrErrors()
+      - PASS: com.alico.gateway.auth.service.AuditLogServiceTest.handlesNullProducerAndCallbackAndSerializationExceptions()
+      - PASS: com.alico.gateway.auth.service.AuditLogServiceTest.publishesAuditEventsWithForwardedIp()
+      - PASS: com.alico.gateway.auth.service.TokenQuotaServiceTest.resetQuotaAndHandleQuotaExceededWorkAsExpected()
+      - PASS: com.alico.gateway.auth.service.TokenQuotaServiceTest.checkAndDecrementQuotaUpdatesHeadersWhenAvailable()
+      - PASS: com.alico.gateway.auth.service.TokenQuotaServiceTest.delegatesQuotaAndSubAndFetchesResetTime()
+      - PASS: com.alico.gateway.auth.service.TokenQuotaServiceTest.checkAndDecrementQuotaRejectsInvalidOrExhaustedTokens()
+      - PASS: com.alico.gateway.controller.OidcControllerTest.testLoginCreatesToken()
+
+  Bank-Wide-Services:
+    jacoco:
+      LINE: 181/700 (25.86%)
+      BRANCH: 27/182 (14.84%)
+      INSTRUCTION: 697/2775 (25.12%)
+    tests_count: 17
+    tests:
+      - PASS: com.alico.bankwideservices.BankWideServicesApplicationTests.contextLoads()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.updateCreditLimit_shouldUpdateLimit_whenValidLimitProvided()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.findByNameAndSurname_shouldReturnCustomer_whenCustomerExists()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.increaseUsedCredit_shouldThrowException_whenCustomerDoesNotHaveEnoughCredit()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.decreaseUsedCredit_shouldUpdateCredit()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.findById_shouldReturnCustomer_whenCustomerExists()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.updateCreditLimit_shouldThrowException_whenNegativeLimitProvided()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.findAllWithSufficientCredit_shouldReturnCustomers_withEnoughCredit()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.hasSufficientCredit_shouldReturnFalse_whenCustomerDoesNotHaveEnoughCredit()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.hasSufficientCredit_shouldThrowException_whenCustomerNotFound()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.increaseUsedCredit_shouldUpdateCredit_whenCustomerHasEnoughCredit()
+      - PASS: com.alico.bankwideservices.service.CustomerServiceTest.hasSufficientCredit_shouldReturnTrue_whenCustomerHasEnoughCredit()
+      - PASS: com.alico.bankwideservices.service.TokenServiceTest.createTokenPersistsAValidTokenKeyedByStringId()
+      - PASS: com.alico.bankwideservices.service.TokenServiceTest.getTokenReturnsEmptyForUnknownId()
+      - PASS: com.alico.bankwideservices.service.TokenServiceTest.hasPermissionRequiresAValidTokenAndMatchingRole()
+      - PASS: com.alico.bankwideservices.service.TokenServiceTest.validateTokenIsFalseForUnknownAndRevokedIds()
+      - PASS: com.alico.bankwideservices.service.TokenServiceTest.revokeTokenRejectsUnknownIdsAndDoubleRevocation()
+
+  Loan-Service:
+    jacoco:
+      LINE: 231/302 (76.49%)
+      BRANCH: 37/52 (71.15%)
+      INSTRUCTION: 963/1236 (77.91%)
+    tests_count: 20
+    tests:
+      - PASS: MoneytaryTest.givenAmounts_whenStringified_thanEquals()
+      - PASS: MoneytaryTest.givenLocale_whenFormatted_thanEquals()
+      - PASS: MoneytaryTest.givenAmounts_whenSummed_thanCorrect()
+      - PASS: MoneytaryTest.givenCurrencyCode_whenString_thanExist()
+      - PASS: MoneytaryTest.givenAmount_whenCustomFormat_thanEquals()
+      - PASS: MoneytaryTest.givenCurrencies_whenCompared_thanNotequal()
+      - PASS: MoneytaryTest.givenAmount_whenRounded_thanEquals()
+      - PASS: MoneytaryTest.givenArithmetic_whenStringified_thanEqualsAmount()
+      - PASS: MoneytaryTest.givenAmount_whenDivided_thanThrowsException()
+      - PASS: com.alico.loanservice.LoanAgreementValidationTest.testValidLoanAgreement()
+      - PASS: com.alico.loanservice.LoanAgreementValidationTest.testInvalidInstallments()
+      - PASS: com.alico.loanservice.LoanControllerIntegrationTest.GET /loan/{loanId} - should fetch loan details
+      - PASS: com.alico.loanservice.LoanControllerIntegrationTest.POST /loan - should create a new loan and return 201
+      - PASS: com.alico.loanservice.controller.LoanControllerIntegrationTest.GET /loan/{loanId} - should fetch loan details
+      - PASS: com.alico.loanservice.controller.LoanControllerIntegrationTest.POST /loan - should create a new loan and return 201
+      - PASS: com.alico.loanservice.kafka.LoanServiceKafkaIntegrationTest.testEmbeddedKafkaBroker_sendMessageAndConsume()
+      - PASS: com.alico.loanservice.service.LoanServiceTest.updateLoanValidatesMissingVersionConflictAndPublishesKafka()
+      - PASS: com.alico.loanservice.service.LoanServiceTest.createLoanPersistsAgreementExecutionAndOutboxAndRejectsDuplicates()
+      - PASS: com.alico.loanservice.service.LoanServiceTest.fetchLoanDetailsDeleteLoanAndResponseDtoConstructor()
+      - PASS-KNOWN-WRONG: com.alico.loanservice.service.LoanUpdateProcessorTest.processesLoanUpdateEventAndRejectsUnknownLoan() [known-wrong-superseded-by-ELMS-76]
+
+  Loan-Payment-Service:
+    jacoco:
+      LINE: 282/415 (67.95%)
+      BRANCH: 62/143 (43.36%)
+      INSTRUCTION: 1214/1766 (68.74%)
+    tests_count: 14
+    tests:
+      - PASS: com.alico.loanpaymentservice.LoanPaymentServiceApplicationTests.contextLoads()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentServiceIntegrationTest.testSubmitPayment()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentServiceTest.testUpdateArrangementChecksVersionAndWritesOutbox()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentServiceTest.testCreateArrangementPersistsAndRejectsDuplicates()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentServiceTest.testGetArrangementAndNotFound()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentServiceTest.testSubmitPaymentAppliesEarlyDiscountAndLatePenalty()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentThresholdServiceTest.getAndUpdateThresholdValueCoversFoundMissingAndVersionConflict()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentThresholdServiceTest.createThresholdValidatesRejectsDuplicatesAndPersists()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentsControllerV1Test.rejectsInvalidPayloadsAndThresholdBreachesWith400()
+      - PASS: com.alico.loanpaymentservice.LoanPaymentsControllerV1Test.createGetUpdateAndSubmitPaymentEndpoints()
+      - PASS: com.alico.loanpaymentservice.governance.Elms74RepoBaselineTest.hygieneBaselineMustRecordScanPr4AssessmentAndDeferredElms93Removals()
+      - PASS: com.alico.loanpaymentservice.governance.Elms74RepoBaselineTest.evaluationLicenseMustExistAndRestrictToEvaluationOnlyAllRightsReserved()
+      - PASS: com.alico.loanpaymentservice.governance.Elms75Java25BaselineTest.allModulesMustExposeUnfilteredJacocoLineReportsAndBaselineManifest()
+      - PASS: com.alico.loanpaymentservice.governance.Elms75Java25BaselineTest.allModulesAndCiMustTargetJava25LtsNever21Or26()
+
+  General-Transaction-Services:
+    jacoco:
+      LINE: 30/182 (16.48%)
+      BRANCH: 2/50 (4.00%)
+      INSTRUCTION: 79/672 (11.76%)
+    tests_count: 1
+    tests:
+      - PASS: com.alico.generaltransactionservices.GeneralTransactionServicesApplicationTests.contextLoads()

@@ -1,6 +1,7 @@
 plugins {
     id 'java'
-    id 'org.springframework.boot' version '3.4.2'
+    id 'jacoco'
+    id 'org.springframework.boot' version '3.5.16'
     id 'io.spring.dependency-management' version '1.1.7'
 }
 
@@ -9,8 +10,13 @@ version = '0.0.1-SNAPSHOT'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(25)
     }
+}
+
+ext {
+    set('lombok.version', '1.18.42')
+    set('byte-buddy.version', '1.17.5')
 }
 
 repositories {
@@ -22,13 +28,15 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     // Data JPA for storing events/transactions in DB
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    // H2 in-memory DB for local dev/POC
-    runtimeOnly 'com.h2database:h2'
+    // PostgreSQL + Flyway (12-factor X dev/prod parity)
+    implementation 'org.postgresql:postgresql'
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-database-postgresql'
 
     // Kafka for event streaming
     implementation 'org.springframework.kafka:spring-kafka'
 
-    // lombok (version managed by Spring Boot BOM for Java 21 compatibility)
+    // lombok (version managed for Java 25 LTS compatibility)
     compileOnly 'org.projectlombok:lombok'
     annotationProcessor 'org.projectlombok:lombok'
     testCompileOnly 'org.projectlombok:lombok'
@@ -37,6 +45,9 @@ dependencies {
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     implementation 'com.networknt:json-schema-validator:1.0.75'
@@ -44,4 +55,35 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacoco {
+    toolVersion = '0.8.14'
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    dependsOn jacocoTestReport
+    violationRules {
+        rule {
+            element = 'BUNDLE'
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.85
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn jacocoTestCoverageVerification
 }

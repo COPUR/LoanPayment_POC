@@ -24,12 +24,27 @@ class LoanUpdateProcessorTest {
         existing.setLoanAmount(BigDecimal.valueOf(5000));
         when(repo.findByAgreementUUID("agr-10")).thenReturn(Optional.of(existing));
 
-        processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"txId\":42,\"arrangementUUID\":\"arr-1\"}");
-        assertEquals(BigDecimal.valueOf(6000), existing.getLoanAmount());
+        processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"txId\":42,\"arrangementUUID\":\"arr-1\",\"paidAmount\":750}");
+        assertEquals(0, BigDecimal.valueOf(4250).compareTo(existing.getLoanAmount()));
         verify(repo).save(existing);
+
+        // Redelivery with same txId=42 must be idempotent (balance remains 4250, no extra save)
+        processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"txId\":42,\"arrangementUUID\":\"arr-1\",\"paidAmount\":750}");
+        assertEquals(0, BigDecimal.valueOf(4250).compareTo(existing.getLoanAmount()));
+        verify(repo, times(1)).save(existing);
+
+        // Overpayment on remaining 4250 caps loanAmount at 0 (never negative)
+        processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"txId\":43,\"arrangementUUID\":\"arr-1\",\"paidAmount\":5000}");
+        assertEquals(0, BigDecimal.ZERO.compareTo(existing.getLoanAmount()));
+
+        // Missing/zero paidAmount or null txId is rejected
+        assertThrows(IllegalArgumentException.class,
+                () -> processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"txId\":44,\"arrangementUUID\":\"arr-1\"}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"arrangementUUID\":\"arr-1\",\"paidAmount\":100}"));
 
         when(repo.findByAgreementUUID("missing")).thenReturn(Optional.empty());
         assertThrows(IllegalStateException.class,
-                () -> processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"missing\",\"txId\":1,\"arrangementUUID\":\"arr-2\"}"));
+                () -> processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"missing\",\"txId\":1,\"arrangementUUID\":\"arr-2\",\"paidAmount\":100}"));
     }
 }

@@ -42,11 +42,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Build all Gradle modules
         shell: bash
@@ -76,11 +76,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Test all Gradle modules
         shell: bash
@@ -102,3 +102,72 @@ jobs:
           if [ "$found" -eq 0 ]; then
             echo "No Gradle modules found."; exit 1
           fi
+
+  coverage:
+    name: ci/coverage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Verify unfiltered JaCoCo LINE >= 0.85 per module and bundle-wide
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          found=0
+          for dir in */; do
+            [ -f "${dir}build.gradle" ] || continue
+            case "$dir" in loan-management-system/) continue ;; esac
+            found=1
+            echo "== Checking coverage ${dir%/}"
+            (cd "$dir" && ./gradlew --no-daemon check)
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "No Gradle modules found."; exit 1
+          fi
+          python3 - <<'PY'
+          import glob, sys, xml.etree.ElementTree as ET
+
+          reports = sorted(glob.glob("*/build/reports/jacoco/test/jacocoTestReport.xml"))
+          if not reports:
+              sys.exit("No JaCoCo XML reports generated.")
+
+          total_cov = 0
+          total_mis = 0
+          failed = False
+          for path in reports:
+              mod = path.split("/", 1)[0]
+              root = ET.parse(path).getroot()
+              line = next((c for c in root.findall("./counter") if c.attrib.get("type") == "LINE"), None)
+              if line is None:
+                  print(f"{mod}: MISSING LINE counter", file=sys.stderr)
+                  failed = True
+                  continue
+              cov = int(line.attrib["covered"])
+              mis = int(line.attrib["missed"])
+              total = cov + mis
+              ratio = cov / total if total else 0.0
+              total_cov += cov
+              total_mis += mis
+              print(f"{mod}: LINE {cov}/{total} ({ratio * 100:.2f}%)")
+              if ratio < 0.85:
+                  print(f"FAIL: {mod} LINE coverage {ratio * 100:.2f}% < 85.00%", file=sys.stderr)
+                  failed = True
+
+          bundle_total = total_cov + total_mis
+          bundle_ratio = total_cov / bundle_total if bundle_total else 0.0
+          print(f"BUNDLE-WIDE: LINE {total_cov}/{bundle_total} ({bundle_ratio * 100:.2f}%)")
+          if bundle_ratio < 0.85:
+              print(f"FAIL: bundle-wide LINE coverage {bundle_ratio * 100:.2f}% < 85.00%", file=sys.stderr)
+              failed = True
+
+          if failed:
+              sys.exit(1)
+          PY

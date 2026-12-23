@@ -39,12 +39,15 @@ import static org.mockito.Mockito.*;
 class GatewayIntegrationTest {
 
     private static HttpServer downstreamServer;
+    private static volatile String lastDownstreamPath;
 
     @BeforeAll
     static void startDownstreamStub() throws IOException {
         downstreamServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         downstreamServer.createContext("/", exchange -> {
-            byte[] body = "{\"id\":\"123\",\"status\":\"OK\"}".getBytes(StandardCharsets.UTF_8);
+            lastDownstreamPath = exchange.getRequestURI().getPath();
+            byte[] body = ("{\"id\":\"123\",\"status\":\"OK\",\"path\":\"" + lastDownstreamPath + "\"}")
+                    .getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json");
             exchange.sendResponseHeaders(200, body.length);
             try (OutputStream os = exchange.getResponseBody()) {
@@ -64,6 +67,8 @@ class GatewayIntegrationTest {
     @DynamicPropertySource
     static void registerDownstreamProperties(DynamicPropertyRegistry registry) {
         registry.add("services.loan.url",
+                () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
+        registry.add("services.payment.url",
                 () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
     }
 
@@ -125,6 +130,23 @@ class GatewayIntegrationTest {
                 .header("Authorization", "Bearer " + token)
                 .exchange()
                 .expectStatus().isOk();
+
+        webTestClient.get().uri("/api/v1/loan/123")
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.path").isEqualTo("/api/v1/loan/123");
+
+        webTestClient.get().uri("/api/v1/payment/loan/arrangement/arr-1")
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.path").isEqualTo("/api/v1/payment/loan/arrangement/arr-1");
+
+        webTestClient.post().uri("/fallback/payment/test")
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isEqualTo(503);
 
         Mockito.verify(mockKafkaProducer, Mockito.atLeastOnce())
                 .send(Mockito.any(ProducerRecord.class), any());

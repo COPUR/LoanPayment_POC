@@ -26,7 +26,7 @@ public class FallbackController {
     /**
      * Generic fallback handler for loan service
      */
-    @GetMapping(value = "/loan/**", produces = MediaType.APPLICATION_JSON_VALUE)
+    @RequestMapping(value = "/loan/**", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<Map<String, Object>> loanServiceFallback() {
         log.warn("Loan service fallback triggered");
         
@@ -46,7 +46,7 @@ public class FallbackController {
     /**
      * Generic fallback handler for payment service
      */
-    @GetMapping(value = "/payment/**", produces = MediaType.APPLICATION_JSON_VALUE)
+    @RequestMapping(value = "/payment/**", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<Map<String, Object>> paymentServiceFallback() {
         log.warn("Payment service fallback triggered");
         
@@ -66,7 +66,7 @@ public class FallbackController {
     /**
      * Generic fallback handler for bank-wide services
      */
-    @GetMapping(value = "/bankwide/**", produces = MediaType.APPLICATION_JSON_VALUE)
+    @RequestMapping(value = "/bankwide/**", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<Map<String, Object>> bankWideServiceFallback() {
         log.warn("Bank-Wide service fallback triggered");
         
@@ -86,7 +86,7 @@ public class FallbackController {
     /**
      * Generic fallback handler for any service
      */
-    @GetMapping(value = "/{service}/**", produces = MediaType.APPLICATION_JSON_VALUE)
+    @RequestMapping(value = "/{service}/**", produces = MediaType.APPLICATION_JSON_VALUE)
     public Mono<Map<String, Object>> genericServiceFallback(@PathVariable String service) {
         log.warn("{} service fallback triggered", service);
         

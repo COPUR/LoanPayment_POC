@@ -11,6 +11,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+
 @RestController
 @RequestMapping("/payment/loan")
 public class LoanPaymentsController {
@@ -81,10 +83,15 @@ public class LoanPaymentsController {
     @PostMapping("/submit-payment")
     public ResponseEntity<SubmitPaymentResponseDto> submitPayment(
             @RequestBody SubmitPaymentRequestDto dto,
-            @RequestHeader(value = "If-Match", required = false) String ifMatchHeader
+            @RequestHeader(value = "If-Match", required = false) String ifMatchHeader,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey
     ) {
         if (ifMatchHeader != null && dto.getArrangementVersion() == null) {
             dto.setArrangementVersion(Long.valueOf(ifMatchHeader));
+        }
+        if (idempotencyKey != null && !idempotencyKey.isBlank()
+                && (dto.getIdempotencyKey() == null || dto.getIdempotencyKey().isBlank())) {
+            dto.setIdempotencyKey(idempotencyKey.trim());
         }
         // basic and business validations
         validateSubmitPaymentRequest(dto);
@@ -227,6 +234,7 @@ public class LoanPaymentsController {
                 .totalAmount(e.getTotalAmount())
                 .remainingAmount(e.getRemainingAmount())
                 .paidAmount(e.getPaidAmount())
+                .unappliedSuspenseAmount(e.getUnappliedSuspense() != null ? e.getUnappliedSuspense() : BigDecimal.ZERO)
                 .installmentSize(e.getInstallmentSize())
                 .expectedPaymentDate(e.getExpectedPaymentDate())
                 .arrangementVersion(e.getArrangementVersion())

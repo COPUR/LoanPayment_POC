@@ -7,6 +7,8 @@ import org.springframework.core.convert.converter.Converter;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -46,25 +48,22 @@ Typical OIDC <Bearer> JWT token structure is below:
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
+            .csrf(AbstractHttpConfigurer::disable)
+            .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-
-                    //JWT token authentication, check Gateway SecurityConfig  and Bankwide service for more details
-                .requestMatchers(HttpMethod.POST, "/payment/loan/arrangement").authenticated()
-                .requestMatchers(HttpMethod.PUT, "/payment/loan/arrangement/*").authenticated()
-                .requestMatchers(HttpMethod.POST, "/payment/loan/submit-payment").authenticated()
-                .requestMatchers(HttpMethod.GET, "/payment/loan/arrangement/*").authenticated()
-                    // Loan Payment threshold endpoints:
-                    // Only admin can create/update thresholds, all authenticated users can read them
-                    .requestMatchers(HttpMethod.POST, "/loan-payment/thresholds").hasRole("ADMIN")
-                    .requestMatchers(HttpMethod.PUT, "/loan-payment/thresholds/**").hasRole("ADMIN")
-                    //Authenticated users can read thresholds
-                    .requestMatchers(HttpMethod.GET, "/loan-payment/thresholds/*/*").authenticated()
-                .anyRequest().permitAll()
+                .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**").permitAll()
+                // JWT Bearer authentication enforced on both v1 and legacy loan-payment endpoints
+                .requestMatchers("/api/v1/payment/loan/**", "/payment/loan/**").authenticated()
+                // Loan Payment threshold endpoints: ADMIN for mutations, authenticated for reads
+                .requestMatchers(HttpMethod.POST, "/api/v1/loan-payment/thresholds/**", "/loan-payment/thresholds/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/v1/loan-payment/thresholds/**", "/loan-payment/thresholds/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/v1/loan-payment/thresholds/**", "/loan-payment/thresholds/**").authenticated()
+                .anyRequest().authenticated()
             )
-                // Enable OAuth2 Resource Server for JWT
-                .oauth2ResourceServer(oauth2 -> oauth2
-                        .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
-                );
+            // Enable OAuth2 Resource Server for Bearer JWT
+            .oauth2ResourceServer(oauth2 -> oauth2
+                    .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+            );
         return http.build();
     }
 

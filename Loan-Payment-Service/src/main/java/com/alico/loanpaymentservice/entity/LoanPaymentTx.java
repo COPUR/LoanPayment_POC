@@ -26,6 +26,17 @@ public class LoanPaymentTx {
     private BigDecimal discount;
     private BigDecimal penalty;
     private BigDecimal finalPaidAmount;
+    private BigDecimal appliedAmount;
+    private BigDecimal suspenseAmount;
+
+    @Column(name = "idempotency_key", unique = true)
+    private String idempotencyKey;
+
+    @Column(name = "request_fingerprint", length = 128)
+    private String requestFingerprint;
+
+    private String accountId;
+    private String currency;
 
     private LocalDateTime paymentDate;
     private LocalDateTime createdAt;
