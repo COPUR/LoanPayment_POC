@@ -175,7 +175,7 @@ public class AuthenticationManagementService {
             if (major < 2) {
                 throw OidcException.unsupportedClientVersion();
             }
-        } catch (Exception e) {
+        } catch (NumberFormatException e) {
             // Log invalid version format but continue
             log.warn("Invalid client version format: {}", clientVersion);
         }

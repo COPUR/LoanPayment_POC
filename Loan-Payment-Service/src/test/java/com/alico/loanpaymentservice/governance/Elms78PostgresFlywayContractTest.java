@@ -63,6 +63,14 @@ class Elms78PostgresFlywayContractTest {
                 .doesNotContain("${POSTGRES_DB:loanpayment}")
                 .doesNotContain("${POSTGRES_USER:loanpayment}")
                 .doesNotContain("${POSTGRES_PASSWORD:loanpayment}");
+
+        String workflow = Files.readString(root.resolve(".github/workflows/required-gates.yml"));
+        assertThat(workflow)
+                .as("required-gates.yml must enforce ci/coverage LINE >= 0.85 per module and bundle-wide without excludes")
+                .contains("name: ci/coverage")
+                .contains("0.85")
+                .contains("./gradlew --no-daemon check")
+                .contains("BUNDLE-WIDE");
     }
 
     private static Path locateRepoRoot() {
