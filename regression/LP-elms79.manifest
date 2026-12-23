@@ -1,13 +1,13 @@
 # LoanPayment_POC Cumulative Regression Manifest — ELMS-79 (LP-KEYCLOAK)
-# Builds on LP-elms77.manifest (origin/main @ 1c11b615); verified Keycloak OAuth 2.1 RS256 JWKS + RBAC + Bank-Wide issuance retirement + BIAN/outbox across all 7 modules on OpenJDK 25.0.4.1 LTS
+# Builds on LP-elms84.manifest (origin/main @ 38befbcd); verified Keycloak OAuth 2.1 RS256 JWKS + RBAC + Bank-Wide issuance retirement + BIAN/outbox + ELMS-84 CI gates across all 7 modules on OpenJDK 25.0.4.1 LTS
 card: ELMS-79 (LP-KEYCLOAK)
-parent_manifest: regression/LP-elms77.manifest
+parent_manifest: regression/LP-elms84.manifest
 keycloak_image: quay.io/keycloak/keycloak:26.1.0@sha256:c0675d484530e65446f38b28ea2e7854915c33afb0de5356899794410caf03be
 realm: loanpayment
 
 summary:
   modules: 7
-  tests_total: 109
+  tests_total: 116
   failures: 0
   errors: 0
   skipped: 0
@@ -39,7 +39,7 @@ modules:
   Loan-Payment-Service:
     schema: loan_payment
     flyway: db/migration/V1__init.sql
-    tests_total: 25
+    tests_total: 32
     failures: 0
     errors: 0
     skipped: 0
@@ -166,6 +166,13 @@ test_cases:
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms78PostgresFlywayContractTest.allJpaServicesMustUsePostgresFlywayTestcontainersWithDedicatedSchemaAndZeroH2()
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms79KeycloakOAuth2ContractTest.composeAndRealmAndEnvExampleMustConfigureDigestPinnedKeycloakWithoutCommittedPasswords()
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms79KeycloakOAuth2ContractTest.allServicesMustValidateOAuth2JwksAndRetireBankWideTokenIssuance()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.executableCucumberAcceptanceSuiteAndCiScriptsMustExistWithoutStubs()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.readmeAndCoverageBadgeMustExistAndShowMeasuredCoverage()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.requiredGatesWorkflowMustEnforceFreeRunnersSecurityCucumberRegressionAndCoverageBadge()
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Create an arrangement and submit a timely payment
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Overpayment caps remaining balance at zero and routes excess to suspense
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Idempotent payment replay returns identical transaction and payload mismatch returns 409
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Unauthenticated call to submit-payment is rejected with 401
   - General-Transaction-Services:com.alico.generaltransactionservices.GeneralTransactionServicesApplicationTests.contextLoads()
   - General-Transaction-Services:com.alico.generaltransactionservices.KeycloakOAuth2SecurityTest.enforcesDenyByDefaultAndAcceptsValidKeycloakRs256Jwt()
   - General-Transaction-Services:com.alico.generaltransactionservices.entity.EventSchemaValidationAndProducerTest.eventProducerPublishesAndConsumerHandlesAggregateFallbackAndRejectsBlankOrArray()
