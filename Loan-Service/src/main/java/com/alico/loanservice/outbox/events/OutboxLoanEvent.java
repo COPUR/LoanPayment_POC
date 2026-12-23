@@ -21,7 +21,7 @@ public class OutboxLoanEvent {
     private String aggregateId;   // e.g., agreementUUID
     private String eventType;     // e.g., "CREATED", "UPDATED", "DELETED"
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String payload;       // JSON or data about the event
 
     private LocalDateTime createdAt;

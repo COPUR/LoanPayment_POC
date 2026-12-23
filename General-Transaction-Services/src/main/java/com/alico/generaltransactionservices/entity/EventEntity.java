@@ -18,7 +18,7 @@ public class EventEntity {
 
     private String eventType;   // e.g. "PaymentInitiated", "TradeFinanceRequest", "CrossBorderPayment"
     private String eventKey;    // optional: correlation or business key
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String payload;     // JSON payload
     private LocalDateTime createdAt;
     private String status;      // "NEW", "PROCESSED", "FAILED", etc.

@@ -16,7 +16,7 @@ public class LoanProduct {
     @Column(name="product_id", unique=true, nullable=false)
     private String productId;
 
-    @Lob
+    @Column(columnDefinition = "TEXT")
     private String ruleset; // JSON or text describing product rules
 
 

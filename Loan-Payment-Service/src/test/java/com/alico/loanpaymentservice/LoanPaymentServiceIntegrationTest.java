@@ -24,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
-class LoanPaymentServiceIntegrationTest {
+class LoanPaymentServiceIntegrationTest extends AbstractPostgresTest {
 
     @Autowired
     private LoanPaymentService loanPaymentService;

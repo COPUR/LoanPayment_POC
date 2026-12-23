@@ -17,9 +17,10 @@ public class LoanPaymentArrangement {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
+    @Column(name = "arrangement_uuid", unique = true)
     private String arrangementUUID;
 
+    @Column(name = "loan_agreement_uuid")
     private String loanAgreementUUID;
     private BigDecimal totalAmount;
     private BigDecimal remainingAmount;

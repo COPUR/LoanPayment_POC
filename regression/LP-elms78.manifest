@@ -1,0 +1,53 @@
+# LoanPayment_POC Cumulative Regression Manifest — ELMS-78 (LP-DB)
+# Builds on LP-elms76.manifest; verified against PostgreSQL 17.11-alpine (Testcontainers + Flyway + Hibernate ddl-auto validate) on OpenJDK 25.0.4.1 LTS
+card: ELMS-78 (LP-DB)
+parent_manifest: regression/LP-elms76.manifest
+database: PostgreSQL 17.11-alpine@sha256:e5d2edd28b1f8d40a0a6c0c9cdc545b19b56a0d5d88f94bc11a97d970d4700d0 (zero H2)
+
+summary:
+  modules: 5
+  tests_total: 79
+  failures: 0
+  errors: 0
+  skipped: 0
+  weighted_line_coverage: 1321/2279 (57.96%)
+
+modules:
+  Gateway:
+    tests_total: 20
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 433/530 (81.70%)
+  Bank-Wide-Services:
+    schema: bank_wide
+    flyway: db/migration/V1__init.sql
+    tests_total: 17
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 181/700 (25.86%)
+  Loan-Service:
+    schema: loan_service
+    flyway: db/migration/V1__init.sql
+    tests_total: 22
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 289/347 (83.29%)
+  Loan-Payment-Service:
+    schema: loan_payment
+    flyway: db/migration/V1__init.sql
+    tests_total: 17
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 364/502 (72.51%)
+  General-Transaction-Services:
+    schema: general_tx
+    flyway: db/migration/V1__init.sql
+    tests_total: 3
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 54/200 (27.00%)

@@ -3,14 +3,22 @@ server:
 
 spring:
   datasource:
-    url: jdbc:h2:mem:generalTxDb
-    driverClassName: org.h2.Driver
-    username: sa
-    password:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    driverClassName: org.postgresql.Driver
+    username: ${DB_USERNAME:loanpayment}
+    password: ${DB_PASSWORD:loanpayment}
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: general_tx
+    show-sql: false
+  flyway:
+    enabled: true
+    default-schema: general_tx
+    schemas: general_tx
+    create-schemas: true
   kafka:
     bootstrap-servers: localhost:9092
     consumer:

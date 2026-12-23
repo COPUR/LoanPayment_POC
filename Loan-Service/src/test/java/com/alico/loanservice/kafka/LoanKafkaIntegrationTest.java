@@ -1,5 +1,6 @@
 package com.alico.loanservice.kafka;
 
+import com.alico.loanservice.AbstractPostgresTest;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest
 @EmbeddedKafka(partitions = 1, topics = { "loan-topic" })
-class LoanServiceKafkaIntegrationTest {
+class LoanServiceKafkaIntegrationTest extends AbstractPostgresTest {
 
     @Autowired
     private EmbeddedKafkaBroker embeddedKafka;

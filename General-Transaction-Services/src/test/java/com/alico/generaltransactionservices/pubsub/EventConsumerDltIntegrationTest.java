@@ -1,5 +1,6 @@
 package com.alico.generaltransactionservices.pubsub;
 
+import com.alico.generaltransactionservices.AbstractPostgresTest;
 import com.alico.generaltransactionservices.repository.EventRepository;
 import org.apache.kafka.clients.consumer.Consumer;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
@@ -37,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "general-transactions",
         "payment-events"
 })
-class EventConsumerDltIntegrationTest {
+class EventConsumerDltIntegrationTest extends AbstractPostgresTest {
 
     @Autowired
     private EmbeddedKafkaBroker embeddedKafka;

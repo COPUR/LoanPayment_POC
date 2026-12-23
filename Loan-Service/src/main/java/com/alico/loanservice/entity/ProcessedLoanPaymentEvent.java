@@ -22,6 +22,7 @@ public class ProcessedLoanPaymentEvent {
     @Column(name = "tx_id", unique = true, nullable = false)
     private Long txId;
 
+    @Column(name = "loan_agreement_uuid")
     private String loanAgreementUUID;
     private BigDecimal appliedAmount;
     private LocalDateTime processedAt;

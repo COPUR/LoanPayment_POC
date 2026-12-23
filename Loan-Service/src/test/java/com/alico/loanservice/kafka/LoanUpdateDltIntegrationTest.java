@@ -1,5 +1,6 @@
 package com.alico.loanservice.kafka;
 
+import com.alico.loanservice.AbstractPostgresTest;
 import com.alico.loanservice.entity.LoanAgreement;
 import com.alico.loanservice.entity.LoanAgreementStatus;
 import com.alico.loanservice.entity.LoanCurrency;
@@ -35,7 +36,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @SpringBootTest
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @EmbeddedKafka(partitions = 1, topics = { "loan-updates", "loan-updates.DLT" })
-class LoanUpdateDltIntegrationTest {
+class LoanUpdateDltIntegrationTest extends AbstractPostgresTest {
 
     @Autowired
     private EmbeddedKafkaBroker embeddedKafka;

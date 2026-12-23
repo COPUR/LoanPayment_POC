@@ -3,20 +3,25 @@ server:
 
 
 spring:
-  console:
-    enabled: true
-    path: /h2-console
   application:
        name: LoanPaymentService
   datasource:
-    url: jdbc:h2:mem:loanpaymentsdb;DB_CLOSE_ON_EXIT=FALSE
-    driverClassName: org.h2.Driver
-    username: sa
-    password:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    driverClassName: org.postgresql.Driver
+    username: ${DB_USERNAME:loanpayment}
+    password: ${DB_PASSWORD:loanpayment}
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: loan_payment
+    show-sql: false
+  flyway:
+    enabled: true
+    default-schema: loan_payment
+    schemas: loan_payment
+    create-schemas: true
   ## We rely on schema.sql and data.sql for table creation
   #spring.jpa.hibernate.ddl-auto=none
   #

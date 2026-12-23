@@ -28,8 +28,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     // Data JPA for storing events/transactions in DB
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
-    // H2 in-memory DB for local dev/POC
-    runtimeOnly 'com.h2database:h2'
+    // PostgreSQL + Flyway (12-factor X dev/prod parity)
+    implementation 'org.postgresql:postgresql'
+    implementation 'org.flywaydb:flyway-core'
+    implementation 'org.flywaydb:flyway-database-postgresql'
 
     // Kafka for event streaming
     implementation 'org.springframework.kafka:spring-kafka'
@@ -43,6 +45,9 @@ dependencies {
     // Testing
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.kafka:spring-kafka-test'
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:junit-jupiter'
+    testImplementation 'org.testcontainers:postgresql'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
     implementation 'com.networknt:json-schema-validator:1.0.75'

@@ -3,15 +3,24 @@ spring:
     name: CreditModule
 
   datasource:
-    url: jdbc:h2:mem:creditDB.loans;DB_CLOSE_DELAY=-1
-    driverClassName: org.h2.Driver
-    username: sa
-    password:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    driverClassName: org.postgresql.Driver
+    username: ${DB_USERNAME:loanpayment}
+    password: ${DB_PASSWORD:loanpayment}
 
   jpa:
     hibernate:
-      ddl-auto: create-drop
-    show-sql: true
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: loan_service
+    show-sql: false
+
+  flyway:
+    enabled: true
+    default-schema: loan_service
+    schemas: loan_service
+    create-schemas: true
 
   sql:
     init:

@@ -31,8 +31,7 @@ public class EventSchema {
     @Column(nullable = false)
     private String version;
     
-    @Lob
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String schemaJson;
     
     private String description;
