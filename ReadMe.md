@@ -1,5 +1,8 @@
 #LoanPayment POC
 
+[![Required Gates](https://github.com/COPUR/LoanPayment_POC/actions/workflows/required-gates.yml/badge.svg)](https://github.com/COPUR/LoanPayment_POC/actions/workflows/required-gates.yml)
+![Coverage](.github/badges/coverage.svg)
+
 A proof‐of‐concept (PoC) microservice architecture for a **Loan and Payment** system, built around **Spring Boot**, **Spring Cloud Gateway**, **Bank‐Wide Services**, and separate domain microservices (Loan, Payment, etc.). This repository demonstrates how a banking platform might split responsibilities across multiple modules with each domain having its own bounded context, database, and business logic.
 
 ---

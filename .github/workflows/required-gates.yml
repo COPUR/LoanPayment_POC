@@ -9,35 +9,41 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   security:
     name: ci/security
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Install gitleaks
+      - name: Install pinned scanners (sha256-verified)
         shell: bash
-        run: |
-          tmpdir="$(mktemp -d)"
-          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz \
-            | tar -xz -C "$tmpdir"
-          sudo install "$tmpdir/gitleaks" /usr/local/bin/gitleaks
-          rm -rf "$tmpdir"
+        run: bash scripts/ci/install-tools.sh
 
-      - name: Run gitleaks (workspace scan)
+      - name: Run gitleaks (workspace and history scan)
         shell: bash
         run: |
           gitleaks detect --source . --no-banner --redact --no-git --config .gitleaks.toml \
-            --report-format json --report-path gitleaks-report.json || {
-              cat gitleaks-report.json
+            --report-format json --report-path gitleaks-workspace.json || {
+              cat gitleaks-workspace.json
+              exit 1
+            }
+          gitleaks git . --no-banner --redact --config .gitleaks.toml \
+            --report-format json --report-path gitleaks-git.json || {
+              cat gitleaks-git.json
               exit 1
             }
 
   build:
     name: ci/build
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,19 +65,93 @@ jobs:
             case "$dir" in loan-management-system/) continue ;; esac
             found=1
             echo "== Building ${dir%/}"
-            if [ -x "${dir}gradlew" ]; then
-              (cd "$dir" && ./gradlew --no-daemon clean assemble -x test)
-            else
-              (cd "$dir" && gradle --no-daemon clean assemble -x test)
-            fi
+            (cd "$dir" && ./gradlew --no-daemon clean assemble -x test)
           done
-          if [ "$found" -eq 0 ]; then
-            echo "No Gradle modules found."; exit 1
-          fi
+          [ "$found" -eq 1 ] || { echo "No Gradle modules found."; exit 1; }
+
+  osv:
+    name: ci/osv
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install pinned scanners (sha256-verified)
+        shell: bash
+        run: bash scripts/ci/install-tools.sh
+
+      - name: Assemble service JARs and scan SBOM with osv-scanner
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for dir in */; do
+            [ -f "${dir}build.gradle" ] || continue
+            case "$dir" in loan-management-system/) continue ;; esac
+            (cd "$dir" && ./gradlew --no-daemon bootJar -x test)
+          done
+          python3 scripts/ci/cve_gate.py osv --out build/reports/osv-report.json
+
+      - name: Upload OSV report and SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: osv-sbom-report
+          path: |
+            build/sbom.cdx.json
+            build/reports/osv-report.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  trivy:
+    name: ci/trivy
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install pinned scanners (sha256-verified)
+        shell: bash
+        run: bash scripts/ci/install-tools.sh
+
+      - name: Assemble service JARs and scan filesystem + SBOM with trivy
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for dir in */; do
+            [ -f "${dir}build.gradle" ] || continue
+            case "$dir" in loan-management-system/) continue ;; esac
+            (cd "$dir" && ./gradlew --no-daemon bootJar -x test)
+          done
+          python3 scripts/ci/cve_gate.py trivy --out build/reports/trivy-report.json
+
+      - name: Upload Trivy report and SBOM
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-sbom-report
+          path: |
+            build/sbom.cdx.json
+            build/reports/trivy-report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
   test:
     name: ci/test
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -93,19 +173,13 @@ jobs:
             case "$dir" in loan-management-system/) continue ;; esac
             found=1
             echo "== Testing ${dir%/}"
-            if [ -x "${dir}gradlew" ]; then
-              (cd "$dir" && ./gradlew --no-daemon test)
-            else
-              (cd "$dir" && gradle --no-daemon test)
-            fi
+            (cd "$dir" && ./gradlew --no-daemon test)
           done
-          if [ "$found" -eq 0 ]; then
-            echo "No Gradle modules found."; exit 1
-          fi
+          [ "$found" -eq 1 ] || { echo "No Gradle modules found."; exit 1; }
 
-  coverage:
-    name: ci/coverage
-    runs-on: ubuntu-latest
+  cucumber:
+    name: ci/cucumber
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -116,7 +190,27 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Verify unfiltered JaCoCo LINE >= 0.85 per module and bundle-wide
+      - name: Run Cucumber acceptance suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd Loan-Payment-Service && ./gradlew --no-daemon test --tests 'com.alico.loanpaymentservice.acceptance.LoanPaymentCucumberAcceptanceTest')
+          python3 scripts/ci/verify_regression_manifests.py --check-cucumber
+
+  coverage:
+    name: ci/coverage
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Verify unfiltered JaCoCo LINE >= 0.85 and coverage badge
         shell: bash
         run: |
           set -euo pipefail
@@ -129,45 +223,31 @@ jobs:
             echo "== Checking coverage ${dir%/}"
             (cd "$dir" && ./gradlew --no-daemon check)
           done
-          if [ "$found" -eq 0 ]; then
-            echo "No Gradle modules found."; exit 1
-          fi
-          python3 - <<'PY'
-          import glob, sys, xml.etree.ElementTree as ET
+          [ "$found" -eq 1 ] || { echo "No Gradle modules found."; exit 1; }
+          # Enforce unfiltered LINE >= 0.85 per module and BUNDLE-WIDE
+          python3 scripts/ci/generate_coverage_badge.py --minimum 0.85 --check
 
-          reports = sorted(glob.glob("*/build/reports/jacoco/test/jacocoTestReport.xml"))
-          if not reports:
-              sys.exit("No JaCoCo XML reports generated.")
+  regression:
+    name: ci/regression
+    runs-on: ${{ fromJSON(vars.CI_RUNNER || (github.event.repository.private && '["self-hosted", "linux", "copur-free"]' || '["ubuntu-latest"]')) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-          total_cov = 0
-          total_mis = 0
-          failed = False
-          for path in reports:
-              mod = path.split("/", 1)[0]
-              root = ET.parse(path).getroot()
-              line = next((c for c in root.findall("./counter") if c.attrib.get("type") == "LINE"), None)
-              if line is None:
-                  print(f"{mod}: MISSING LINE counter", file=sys.stderr)
-                  failed = True
-                  continue
-              cov = int(line.attrib["covered"])
-              mis = int(line.attrib["missed"])
-              total = cov + mis
-              ratio = cov / total if total else 0.0
-              total_cov += cov
-              total_mis += mis
-              print(f"{mod}: LINE {cov}/{total} ({ratio * 100:.2f}%)")
-              if ratio < 0.85:
-                  print(f"FAIL: {mod} LINE coverage {ratio * 100:.2f}% < 85.00%", file=sys.stderr)
-                  failed = True
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
 
-          bundle_total = total_cov + total_mis
-          bundle_ratio = total_cov / bundle_total if bundle_total else 0.0
-          print(f"BUNDLE-WIDE: LINE {total_cov}/{bundle_total} ({bundle_ratio * 100:.2f}%)")
-          if bundle_ratio < 0.85:
-              print(f"FAIL: bundle-wide LINE coverage {bundle_ratio * 100:.2f}% < 85.00%", file=sys.stderr)
-              failed = True
-
-          if failed:
-              sys.exit(1)
-          PY
+      - name: Run all tests and verify cumulative regression manifests
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          for dir in */; do
+            [ -f "${dir}build.gradle" ] || continue
+            case "$dir" in loan-management-system/) continue ;; esac
+            (cd "$dir" && ./gradlew --no-daemon test)
+          done
+          python3 scripts/ci/verify_regression_manifests.py --manifest regression/LP-elms84.manifest
