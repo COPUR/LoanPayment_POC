@@ -54,7 +54,7 @@ spring:
           group-search-filter: member={0}
 
 server:
-  port: 9091
+  port: ${SERVER_PORT:8082}
 
 security:
   jwt:

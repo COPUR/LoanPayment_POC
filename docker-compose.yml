@@ -4,9 +4,9 @@ services:
     image: postgres:17.11-alpine@sha256:e5d2edd28b1f8d40a0a6c0c9cdc545b19b56a0d5d88f94bc11a97d970d4700d0
     container_name: postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:loanpayment}
-      POSTGRES_USER: ${POSTGRES_USER:loanpayment}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:loanpayment}
+      POSTGRES_DB: ${POSTGRES_DB:-loanpayment}
+      POSTGRES_USER: ${POSTGRES_USER:-loanpayment}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
     ports:
       - "5432:5432"
     healthcheck:
@@ -24,6 +24,8 @@ services:
       ZOOKEEPER_CLIENT_PORT: 2181
     ports:
       - "2181:2181"
+    networks:
+      - banknet
 
   kafka:
     image: confluentinc/cp-kafka:latest
@@ -33,11 +35,13 @@ services:
     environment:
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
       KAFKA_BROKER_ID: 1
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
     ports:
       - "9092:9092"
+    networks:
+      - banknet
 
   gateway-service:
     image: gateway-service:latest
@@ -62,6 +66,7 @@ services:
     ports:
       - "8081:8081"
     environment:
+      SERVER_PORT: 8081
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
       DB_USERNAME: ${POSTGRES_USER:-loanpayment}
@@ -98,6 +103,7 @@ services:
     ports:
       - "8082:8082"
     environment:
+      SERVER_PORT: 8082
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
       DB_USERNAME: ${POSTGRES_USER:-loanpayment}

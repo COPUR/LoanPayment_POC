@@ -54,9 +54,15 @@ class Elms78PostgresFlywayContractTest {
 
         String compose = Files.readString(root.resolve("docker-compose.yml"));
         assertThat(compose)
-                .as("docker-compose.yml must define digest-pinned PostgreSQL backing service")
+                .as("docker-compose.yml must define digest-pinned PostgreSQL backing service with valid :- interpolation")
                 .contains("postgres:")
-                .contains("@sha256:");
+                .contains("@sha256:")
+                .contains("${POSTGRES_DB:-")
+                .contains("${POSTGRES_USER:-")
+                .contains("${POSTGRES_PASSWORD:-")
+                .doesNotContain("${POSTGRES_DB:loanpayment}")
+                .doesNotContain("${POSTGRES_USER:loanpayment}")
+                .doesNotContain("${POSTGRES_PASSWORD:loanpayment}");
     }
 
     private static Path locateRepoRoot() {
