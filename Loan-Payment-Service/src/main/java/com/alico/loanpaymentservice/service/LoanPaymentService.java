@@ -10,7 +10,8 @@ import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentArrangementRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentTxRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -52,7 +53,7 @@ public class LoanPaymentService {
         this.auditRepo = auditRepo;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoanPaymentArrangement createArrangement(LoanPaymentArrangementCreateRequestDto dto) {
         // Check for duplicate if arrangementUUID is provided
         if (dto.getArrangementUUID() != null) {
@@ -98,7 +99,7 @@ public class LoanPaymentService {
         return arrangement;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoanPaymentArrangement updateArrangement(String arrangementUUID,
                                                     LoanPaymentArrangementUpdateRequestDto dto) {
         LoanPaymentArrangement arrangement = arrangementRepo
@@ -142,7 +143,7 @@ public class LoanPaymentService {
         return arrangement;
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public LoanPaymentArrangement getArrangement(String arrangementUUID) {
         return arrangementRepo.findByArrangementUUID(arrangementUUID)
                 .orElseThrow(() -> new IllegalArgumentException("Arrangement not found"));
@@ -152,7 +153,7 @@ public class LoanPaymentService {
      * Submits a payment: calculates logic discount/penalty, updates arrangement's remaining/pid amounts,
      * logs a transaction, and fires an event to the Loan Service to update the agreement with the payment info.
      */
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public SubmitPaymentResponseDto submitPayment(SubmitPaymentRequestDto dto) {
         if (dto.getArrangementUUID() == null || dto.getArrangementUUID().isBlank()) {
             throw new IllegalArgumentException("arrangementUUID must not be null or blank");

@@ -1,0 +1,34 @@
+server:
+  port: ${SERVER_PORT:8084}
+
+spring:
+  application:
+    name: CurrentAccountService
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    driverClassName: org.postgresql.Driver
+    username: ${DB_USERNAME:loanpayment}
+    password: ${DB_PASSWORD:loanpayment}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: current_account
+    show-sql: false
+  flyway:
+    enabled: true
+    default-schema: current_account
+    schemas: current_account
+    create-schemas: true
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+lp:
+  outbox:
+    mode: ${LP_OUTBOX_MODE:skip-locked}
+    batch-size: ${LP_OUTBOX_BATCH_SIZE:50}
+    topic: ${LP_CURRENT_ACCOUNT_TOPIC:current-account-events}
