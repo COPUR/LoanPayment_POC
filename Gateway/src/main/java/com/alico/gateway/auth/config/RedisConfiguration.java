@@ -25,13 +25,13 @@ import java.time.Duration;
 @Configuration
 public class RedisConfiguration {
 
-    @Value("${spring.redis.host:localhost}")
+    @Value("${spring.data.redis.host:${spring.redis.host:}}")
     private String redisHost;
-    
-    @Value("${spring.redis.port:6379}")
+
+    @Value("${spring.data.redis.port:${spring.redis.port}}")
     private int redisPort;
-    
-    @Value("${spring.redis.password:}")
+
+    @Value("${spring.data.redis.password:${spring.redis.password:}}")
     private String redisPassword;
     
     @Value("${spring.redis.timeout:2000}")

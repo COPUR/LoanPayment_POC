@@ -15,8 +15,8 @@ public class RestDomainPorts implements CurrentAccountPort, ConsumerLoanPort {
     private final RestClient loanServiceClient;
 
     public RestDomainPorts(
-            @Value("${lp.services.current-account-url:http://current-account-service:8084}") String currentAccountUrl,
-            @Value("${lp.services.loan-service-url:http://loan-service:8082}") String loanServiceUrl) {
+            @Value("${lp.services.current-account-url:}") String currentAccountUrl,
+            @Value("${lp.services.loan-service-url:}") String loanServiceUrl) {
         this.currentAccountClient = RestClient.builder().baseUrl(currentAccountUrl).build();
         this.loanServiceClient = RestClient.builder().baseUrl(loanServiceUrl).build();
     }

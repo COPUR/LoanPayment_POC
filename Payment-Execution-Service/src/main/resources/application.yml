@@ -5,10 +5,10 @@ spring:
   application:
     name: PaymentExecutionService
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    url: ${DB_URL:}
     driverClassName: org.postgresql.Driver
-    username: ${DB_USERNAME:loanpayment}
-    password: ${DB_PASSWORD:loanpayment}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -22,7 +22,7 @@ spring:
     schemas: payment_execution
     create-schemas: true
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:${KAFKA_BOOTSTRAP_SERVERS:}}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -36,5 +36,5 @@ lp:
     batch-size: ${LP_OUTBOX_BATCH_SIZE:50}
     topic: ${LP_PAYMENT_EXECUTION_TOPIC:payment-execution-events}
   services:
-    current-account-url: ${CURRENT_ACCOUNT_SERVICE_URL:http://current-account-service:8084}
-    loan-service-url: ${LOAN_SERVICE_URL:http://loan-service:8082}
+    current-account-url: ${CURRENT_ACCOUNT_SERVICE_URL:}
+    loan-service-url: ${LOAN_SERVICE_URL:}

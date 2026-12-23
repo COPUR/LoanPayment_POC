@@ -16,7 +16,7 @@ public class OidcController {
 
     private final String issuerUri;
 
-    public OidcController(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:http://localhost:8091/realms/loanpayment}") String issuerUri) {
+    public OidcController(@Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuerUri) {
         this.issuerUri = issuerUri;
     }
 

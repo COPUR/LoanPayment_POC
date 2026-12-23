@@ -5,10 +5,10 @@ spring:
   application:
     name: Bank-Wide-Services
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    url: ${DB_URL:}
     driverClassName: org.postgresql.Driver
-    username: ${DB_USERNAME:loanpayment}
-    password: ${DB_PASSWORD:loanpayment}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -24,28 +24,22 @@ spring:
   cloud:
     discovery:
       enabled: false
-  #eureka:
-  #  client:
-  #    serviceUrl:
-  #     defaultZone: http://localhost:8761/eureka/
-  #  instance:
-  #    preferIpAddress: false
 
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/loanpayment/protocol/openid-connect/certs}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
 
   kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:${SPRING_KAFKA_BOOTSTRAP_SERVERS:}}
         # additional Kafka configs if needed
   srpingdoc:
     enabled: true
-    uri: http://localhost:8080/springdoc
+    uri: ${SPRINGDOC_URI:${PUBLIC_BASE_URL:}/springdoc}
     swagger-ui:
-      url: http://localhost:8080/swagger-ui/index.html
+      url: ${SWAGGER_UI_URL:${PUBLIC_BASE_URL:}/swagger-ui/index.html}
 app:
   security:
     enabled: true

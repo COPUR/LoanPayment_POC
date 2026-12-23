@@ -22,13 +22,13 @@ import java.time.Duration;
 @Configuration
 public class GatewayFilterConfiguration {
 
-    @Value("${services.loan.url:http://loan-service:8082}")
+    @Value("${services.loan.url:}")
     private String loanServiceUrl;
-    
-    @Value("${services.payment.url:http://loan-payment-service:8083}")
+
+    @Value("${services.payment.url:}")
     private String paymentServiceUrl;
-    
-    @Value("${services.bankwide.url:http://bankwide-services:8081}")
+
+    @Value("${services.bankwide.url:}")
     private String bankWideServicesUrl;
     
     /**
