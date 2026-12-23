@@ -1,53 +1,99 @@
 package com.alico.loanservice.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.core.convert.converter.Converter;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AbstractAuthenticationToken;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.ldap.DefaultSpringSecurityContextSource;
-import org.springframework.security.ldap.authentication.LdapAuthenticationProvider;
-import org.springframework.security.ldap.authentication.PasswordComparisonAuthenticator;
-import org.springframework.security.ldap.userdetails.DefaultLdapAuthoritiesPopulator;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.SecurityFilterChain;
 
-import java.util.Collections;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-import static org.springframework.security.config.Customizer.withDefaults;
-
+/**
+ * Loan-Service OAuth 2.1 Resource Server security configuration (deny-by-default + Keycloak RBAC).
+ */
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfig {
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public JwtDecoder jwtDecoder(
+            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}") String jwkSetUri) {
+        return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
+    }
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, JwtDecoder jwtDecoder) throws Exception {
         http
                 .csrf(AbstractHttpConfigurer::disable)
+                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/loan/**", "/api/v1/loan/**", "/actuator/**", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/info", "/v3/api-docs/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/loan/**", "/api/v1/loan/**")
+                        .hasAnyRole("CUSTOMER", "LOAN_OFFICER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/loan/**", "/api/v1/loan/**")
+                        .hasAnyRole("LOAN_OFFICER", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/loan/**", "/api/v1/loan/**")
+                        .hasAnyRole("LOAN_OFFICER", "ADMIN")
                         .anyRequest().authenticated()
                 )
-                .httpBasic(withDefaults());
+                .oauth2ResourceServer(oauth2 -> oauth2
+                        .jwt(jwt -> jwt
+                                .decoder(jwtDecoder)
+                                .jwtAuthenticationConverter(jwtAuthenticationConverter())));
         return http.build();
     }
 
     @Bean
-    public DefaultSpringSecurityContextSource contextSource() {
-        return new DefaultSpringSecurityContextSource(
-                Collections.singletonList("ldap://localhost:8389/"), "dc=springframework,dc=org");
+    public Converter<Jwt, AbstractAuthenticationToken> jwtAuthenticationConverter() {
+        return new Converter<>() {
+            @Override
+            public AbstractAuthenticationToken convert(Jwt jwt) {
+                Set<String> normalized = new LinkedHashSet<>();
+                addRoles(normalized, jwt.getClaim("roles"));
+                Object realmAccessObj = jwt.getClaim("realm_access");
+                if (realmAccessObj instanceof Map<?, ?> realmAccess) {
+                    addRoles(normalized, realmAccess.get("roles"));
+                }
+                List<GrantedAuthority> authorities = normalized.stream()
+                        .<GrantedAuthority>map(role -> new SimpleGrantedAuthority("ROLE_" + role))
+                        .toList();
+                return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
+            }
+        };
     }
 
-    @Bean
-    public AuthenticationProvider ldapAuthenticationProvider(DefaultSpringSecurityContextSource contextSource) {
-        PasswordComparisonAuthenticator authenticator = new PasswordComparisonAuthenticator(contextSource);
-        authenticator.setUserDnPatterns(new String[]{"uid={0},ou=com.orangehub.users.customers"});
-        authenticator.setPasswordEncoder(new BCryptPasswordEncoder());
-        authenticator.setPasswordAttributeName("userPassword");
-
-        DefaultLdapAuthoritiesPopulator authoritiesPopulator =
-                new DefaultLdapAuthoritiesPopulator(contextSource, "ou=groups");
-        return new LdapAuthenticationProvider(authenticator, authoritiesPopulator);
+    private static void addRoles(Set<String> target, Object claim) {
+        if (claim instanceof Collection<?> col) {
+            for (Object entry : col) {
+                if (entry == null) {
+                    continue;
+                }
+                String value = entry.toString().trim().toUpperCase();
+                if (value.startsWith("ROLE_")) {
+                    value = value.substring(5);
+                }
+                if (!value.isEmpty()) {
+                    target.add(value);
+                }
+            }
+        }
     }
 }

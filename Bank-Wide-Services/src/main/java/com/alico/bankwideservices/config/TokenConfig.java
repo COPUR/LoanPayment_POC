@@ -1,12 +1,16 @@
 package com.alico.bankwideservices.config;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
+import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.NoSuchAlgorithmException;
 
 @Configuration
 public class TokenConfig {
@@ -19,13 +23,22 @@ public class TokenConfig {
 
     @Bean
     public SecretKey jwtSigningKey() {
-        // Get the key from properties
-        byte[] key = oidcProperties.getToken().getSigningKey().getBytes();
-        return new SecretKeySpec(key, "HmacSHA256");
+        String configured = oidcProperties.getToken().getSigningKey();
+        if (configured != null && !configured.isBlank()) {
+            return new SecretKeySpec(configured.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
+        }
+        try {
+            KeyGenerator keyGen = KeyGenerator.getInstance("HmacSHA256");
+            keyGen.init(256);
+            return keyGen.generateKey();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("HmacSHA256 unavailable", e);
+        }
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(SecretKey secretKey) {
-        return NimbusJwtDecoder.withSecretKey(secretKey).build();
+    public JwtDecoder jwtDecoder(
+            @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}") String jwkSetUri) {
+        return NimbusJwtDecoder.withJwkSetUri(jwkSetUri).build();
     }
 }

@@ -16,7 +16,7 @@ public class OidcProperties {
     @Getter
     @Setter
     public static class TokenProperties {
-        private String signingKey = "YourSecretKeyForSigningJWTTokensShouldBeLongEnough";
+        private String signingKey = "";
         private int accessTokenValiditySeconds = 3600;
         private int refreshTokenValiditySeconds = 86400;
     }

@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
  * with GET, POST, PUT endpoints.
  */
 @RestController
-@RequestMapping("/loan-payment/thresholds")
+@RequestMapping({"/loan-payment/thresholds", "/api/v1/loan-payment/thresholds"})
 public class LoanPaymentThresholdController {
 
     @Autowired

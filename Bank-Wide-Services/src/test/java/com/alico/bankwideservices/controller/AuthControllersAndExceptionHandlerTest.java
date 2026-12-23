@@ -51,35 +51,32 @@ class AuthControllersAndExceptionHandlerTest {
         TokenManagementService tokenSvc = mock(TokenManagementService.class);
         AuthorizationService authzSvc = mock(AuthorizationService.class);
 
-        AuthController authController = new AuthController(authSvc, tokenSvc);
+        AuthController authController = new AuthController(authSvc, tokenSvc, "http://localhost:8091/realms/loanpayment");
         AuthorizationController authzController = new AuthorizationController(authzSvc);
         MockMvc mockMvc = MockMvcBuilders.standaloneSetup(authController, authzController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
-
-        when(authSvc.authenticate(any(), any(), any(), any(), any(), any(), any()))
-                .thenReturn(TokenResponseDto.builder().accessToken("jwt-1").tokenType("Bearer").build());
-        when(tokenSvc.refreshToken(any(), any(), any()))
-                .thenReturn(TokenResponseDto.builder().accessToken("jwt-2").tokenType("Bearer").build());
 
         mockMvc.perform(post("/auth/v1/login")
                         .header("username", "alice")
                         .header("password", "secret")
                         .header("deviceId", "dev-1")
                         .header("deviceType", "WEB"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").value("jwt-1"));
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.error").value("token_issuance_retired"));
+        verifyNoInteractions(authSvc);
 
         mockMvc.perform(post("/auth/v1/refresh")
                         .header("refreshToken", "ref-1")
                         .header("deviceId", "dev-1"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").value("jwt-2"));
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.error").value("token_issuance_retired"));
 
         mockMvc.perform(post("/auth/v1/revoke")
                         .header("token", "jwt-1"))
-                .andExpect(status().isNoContent());
-        verify(tokenSvc).revokeToken("jwt-1");
+                .andExpect(status().isGone())
+                .andExpect(jsonPath("$.error").value("token_issuance_retired"));
+        verifyNoInteractions(tokenSvc);
 
         // Missing header -> 400 OAuthErrorResponse
         mockMvc.perform(post("/auth/v1/revoke"))

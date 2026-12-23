@@ -31,6 +31,13 @@ spring:
   #  instance:
   #    preferIpAddress: false
 
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/loanpayment/protocol/openid-connect/certs}
+
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
         # additional Kafka configs if needed
@@ -41,12 +48,11 @@ spring:
       url: http://localhost:8080/swagger-ui/index.html
 app:
   security:
-    enabled: true  # <--- if dev environment: false => "no-security" mode (no auth checks)
-    # <--- if prod environment: true => "security" mode (auth checks)
+    enabled: true
 # OIDC Configuration
 oidc:
   token:
-    signing-key: "YourSecretKeyForSigningJWTTokensShouldBeLongEnough"
+    signing-key: ${OIDC_TOKEN_SIGNING_KEY:}
     access-token-validity-seconds: ${OIDC_ACCESS_TOKEN_VALIDITY:3600}
     refresh-token-validity-seconds: ${OIDC_REFRESH_TOKEN_VALIDITY:86400}
   client:

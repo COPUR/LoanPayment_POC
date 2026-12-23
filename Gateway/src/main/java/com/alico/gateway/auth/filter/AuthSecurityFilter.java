@@ -1,14 +1,12 @@
 package com.alico.gateway.auth.filter;
 
-import com.alico.gateway.auth.JwtTokenService;
+import com.alico.gateway.auth.config.GatewaySecurityConfig;
 import com.alico.gateway.auth.service.AuditLogService;
 import com.alico.gateway.auth.service.TokenQuotaService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.server.ServerWebExchange;
@@ -16,42 +14,37 @@ import org.springframework.web.server.WebFilter;
 import org.springframework.web.server.WebFilterChain;
 import reactor.core.publisher.Mono;
 
-import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Comprehensive security filter that handles:
- * - Authentication via JWT
- * - Rate limiting
- * - Audit logging
- * - Path-based security rules
+ * Gateway security filter enforcing rate limiting, cryptographic Keycloak JWT validation,
+ * header anti-spoofing, and audit logging prior to downstream routing.
  */
 @Component
-@Order(Ordered.HIGHEST_PRECEDENCE)
+@Order(-150)
 public class AuthSecurityFilter implements WebFilter {
 
-    private static final Logger log = LoggerFactory.getLogger(AuthSecurityFilter.class);
-
-    private final JwtTokenService tokenService;
+    private final ReactiveJwtDecoder jwtDecoder;
     private final RateLimitService rateLimitService;
     private final AuditLogService auditLogService;
     private final TokenQuotaService quotaService;
-    // Endpoints that don't require authentication
-    private final List<String> publicPaths = Arrays.asList(
-            "/oidc/login",
-            "/oidc/register",
+
+    private final List<String> publicPaths = List.of(
+            "/oidc/",
             "/public/",
             "/actuator/health",
             "/actuator/info",
+            "/actuator/prometheus",
             "/v3/api-docs"
     );
 
     public AuthSecurityFilter(
-            JwtTokenService tokenService,
+            ReactiveJwtDecoder jwtDecoder,
             RateLimitService rateLimitService,
             AuditLogService auditLogService,
             TokenQuotaService quotaService) {
-        this.tokenService = tokenService;
+        this.jwtDecoder = jwtDecoder;
         this.rateLimitService = rateLimitService;
         this.auditLogService = auditLogService;
         this.quotaService = quotaService;
@@ -62,24 +55,16 @@ public class AuthSecurityFilter implements WebFilter {
         ServerHttpRequest request = exchange.getRequest();
         String path = request.getURI().getPath();
         String clientIp = getClientIp(request);
-        // Skip authentication for public paths
-        if (publicPaths.stream().anyMatch(path::startsWith)) {
+
+        if (isPublicPath(path)) {
             return chain.filter(exchange);
         }
 
-
-        // Check rate limiting first (applies to all requests)
         if (!rateLimitService.allowRequest(clientIp)) {
             auditLogService.logRateLimitExceeded(exchange, clientIp);
             return rejectWithTooManyRequests(exchange, "Rate limit exceeded");
         }
 
-        // Skip authentication for public paths
-        if (isPublicPath(path)) {
-            return chain.filter(exchange);
-        }
-
-        // Extract token from Authorization header
         String authHeader = request.getHeaders().getFirst("Authorization");
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             auditLogService.logAuthFailure(exchange, "Missing or invalid Authorization header");
@@ -88,32 +73,35 @@ public class AuthSecurityFilter implements WebFilter {
 
         String token = authHeader.substring(7);
 
-        // Validate the token
-        if (!tokenService.validateToken(token)) {
-            auditLogService.logAuthFailure(exchange, "Invalid or expired token");
-            return rejectWithUnauthorized(exchange, "Invalid or expired token");
-        }
+        return jwtDecoder.decode(token)
+                .map(Optional::of)
+                .onErrorReturn(Optional.empty())
+                .flatMap(optJwt -> {
+                    if (optJwt.isEmpty()) {
+                        auditLogService.logAuthFailure(exchange, "Invalid or expired token");
+                        return rejectWithUnauthorized(exchange, "Invalid or expired token");
+                    }
+                    var jwt = optJwt.get();
+                    String username = jwt.getSubject() != null ? jwt.getSubject() : "unknown";
+                    String[] roles = GatewaySecurityConfig.extractRoles(jwt).toArray(String[]::new);
+                    String clientId = jwt.getClaimAsString("azp") != null
+                            ? jwt.getClaimAsString("azp")
+                            : (jwt.getClaimAsString("client_id") != null ? jwt.getClaimAsString("client_id") : "keycloak");
 
-        // At this point token is valid - enhance request with user info
-        String username = tokenService.getSub(token);
-        String[] roles = tokenService.getRoles(token);
-        String clientId = tokenService.getClientId(token);
+                    ServerHttpRequest enrichedRequest = request.mutate()
+                            .headers(headers -> {
+                                headers.remove("X-User-Id");
+                                headers.remove("X-User-Roles");
+                                headers.remove("X-Client-Id");
+                                headers.add("X-User-Id", username);
+                                headers.add("X-User-Roles", String.join(",", roles));
+                                headers.add("X-Client-Id", clientId);
+                            })
+                            .build();
 
-        // Create enriched request with user context
-        ServerHttpRequest enrichedRequest = request.mutate()
-                .header("X-User-Id", username)
-                .header("X-User-Roles", String.join(",", roles))
-                .header("X-Client-Id", clientId)
-                .build();
-
-        // Log successful authentication
-        auditLogService.logAuthSuccess(exchange, username, roles);
-
-        // We don't apply quota check here - that happens in the PostRequestFilter
-        // after we know the request was successful
-
-        // Continue with the filter chain using the enriched request
-        return chain.filter(exchange.mutate().request(enrichedRequest).build());
+                    auditLogService.logAuthSuccess(exchange, username, roles);
+                    return chain.filter(exchange.mutate().request(enrichedRequest).build());
+                });
     }
 
     private boolean isPublicPath(String path) {
