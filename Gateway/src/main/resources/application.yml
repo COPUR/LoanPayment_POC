@@ -37,13 +37,12 @@ spring:
             allowedHeaders: "*"
             maxAge: 3600
       routes:
-        # Loan Service routes
+        # Loan Service routes (preserve full /api/v1/loan path)
         - id: loan-service-v1
-          uri: lb://LOAN-SERVICE
+          uri: ${services.loan.url}
           predicates:
-            - Path=/api/v1/loan/**
+            - Path=/api/v1/loan,/api/v1/loan/**
           filters:
-            - RewritePath=/api/v1/loan/(?<segment>.*), /loan/$\{segment}
             - name: RequestRateLimiter
               args:
                 redis-rate-limiter.replenishRate: 10
@@ -53,11 +52,11 @@ spring:
                 name: loanServiceCircuitBreaker
                 fallbackUri: forward:/fallback/loan-service
 
-        # Payment Service
+        # Payment Service (preserve full /api/v1/payment path)
         - id: payment-service
           uri: ${services.payment.url}
           predicates:
-            - Path=/payment/**
+            - Path=/api/v1/payment,/api/v1/payment/**,/payment,/payment/**
           filters:
             - name: CircuitBreaker
               args:

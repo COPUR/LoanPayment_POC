@@ -17,7 +17,12 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.util.HexFormat;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -148,6 +153,36 @@ public class LoanPaymentService {
      */
     @Transactional
     public SubmitPaymentResponseDto submitPayment(SubmitPaymentRequestDto dto) {
+        String normalizedKey = normalizeIdempotencyKey(dto.getIdempotencyKey());
+        String normalizedAccount = (dto.getAccountId() != null && !dto.getAccountId().isBlank())
+                ? dto.getAccountId().trim()
+                : "DEFAULT_ACCOUNT";
+        String normalizedCurrency = (dto.getCurrency() != null && !dto.getCurrency().isBlank())
+                ? dto.getCurrency().trim().toUpperCase()
+                : "USD";
+        String fingerprint = normalizedKey != null
+                ? computeRequestFingerprint(dto.getArrangementUUID(), dto.getPayAmount(), normalizedAccount, normalizedCurrency)
+                : null;
+
+        if (normalizedKey != null) {
+            Optional<LoanPaymentTx> existingTxOpt = paymentTxRepo.findByIdempotencyKey(normalizedKey);
+            if (existingTxOpt.isPresent()) {
+                LoanPaymentTx existingTx = existingTxOpt.get();
+                if (!Objects.equals(existingTx.getRequestFingerprint(), fingerprint)) {
+                    throw new PaymentIdempotencyConflictException(
+                            "Idempotency-Key reused with mismatched payment parameters");
+                }
+                LoanPaymentArrangement existingArr = existingTx.getArrangement();
+                return buildSubmitPaymentResponseDto(
+                        existingTx,
+                        existingArr,
+                        existingTx.getFinalPaidAmount(),
+                        existingTx.getDiscount(),
+                        existingTx.getPenalty(),
+                        existingTx.getPaymentDate());
+            }
+        }
+
         var arrangement = getArrangement(dto.getArrangementUUID());
         checkConcurrency(arrangement,(dto.getArrangementVersion()));
 
@@ -156,8 +191,19 @@ public class LoanPaymentService {
         BigDecimal penalty = calculatePenalty(arrangement, paymentDate, dto.getPayAmount());
         BigDecimal finalPaid = calculateFinalPaid(dto.getPayAmount(), discount, penalty);
 
-        updateArrangement(arrangement, finalPaid);
-        LoanPaymentTx tx = createPaymentTx(arrangement, dto, discount, penalty, finalPaid, paymentDate);
+        AllocationResult allocation = applyPaymentAllocation(arrangement, finalPaid);
+        LoanPaymentTx tx = createPaymentTx(
+                arrangement,
+                dto,
+                discount,
+                penalty,
+                finalPaid,
+                allocation,
+                paymentDate,
+                normalizedKey,
+                fingerprint,
+                normalizedAccount,
+                normalizedCurrency);
 
         insertOutboxEvents(arrangement, tx);
 
@@ -198,19 +244,50 @@ public class LoanPaymentService {
         return payAmount.subtract(discount).add(penalty).setScale(2, RoundingMode.HALF_UP);
     }
 
-    private void updateArrangement(LoanPaymentArrangement arrangement, BigDecimal finalPaid) {
-        arrangement.setPaidAmount(arrangement.getPaidAmount().add(finalPaid));
-        arrangement.setRemainingAmount(arrangement.getTotalAmount().subtract(arrangement.getPaidAmount()));
+    private AllocationResult applyPaymentAllocation(LoanPaymentArrangement arrangement, BigDecimal finalPaid) {
+        BigDecimal existingPaid = arrangement.getPaidAmount() != null ? arrangement.getPaidAmount() : BigDecimal.ZERO;
+        BigDecimal currentRemaining = arrangement.getRemainingAmount() != null
+                ? arrangement.getRemainingAmount()
+                : arrangement.getTotalAmount().subtract(existingPaid);
+        BigDecimal allocatableRemaining = currentRemaining.max(BigDecimal.ZERO);
+
+        BigDecimal appliedToBalance = finalPaid.min(allocatableRemaining).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal excessToSuspense = finalPaid.subtract(appliedToBalance).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+
+        arrangement.setPaidAmount(existingPaid.add(appliedToBalance).setScale(2, RoundingMode.HALF_UP));
+        arrangement.setRemainingAmount(allocatableRemaining.subtract(appliedToBalance).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
+        BigDecimal existingSuspense = arrangement.getUnappliedSuspense() != null
+                ? arrangement.getUnappliedSuspense()
+                : BigDecimal.ZERO;
+        arrangement.setUnappliedSuspense(existingSuspense.add(excessToSuspense).setScale(2, RoundingMode.HALF_UP));
         arrangementRepo.save(arrangement);
+        return new AllocationResult(appliedToBalance, excessToSuspense);
     }
 
-    private LoanPaymentTx createPaymentTx(LoanPaymentArrangement arrangement, SubmitPaymentRequestDto dto, BigDecimal discount, BigDecimal penalty, BigDecimal finalPaid, LocalDateTime paymentDate) {
+    private LoanPaymentTx createPaymentTx(
+            LoanPaymentArrangement arrangement,
+            SubmitPaymentRequestDto dto,
+            BigDecimal discount,
+            BigDecimal penalty,
+            BigDecimal finalPaid,
+            AllocationResult allocation,
+            LocalDateTime paymentDate,
+            String idempotencyKey,
+            String requestFingerprint,
+            String accountId,
+            String currency) {
         LoanPaymentTx tx = new LoanPaymentTx();
         tx.setArrangement(arrangement);
         tx.setPayAmount(dto.getPayAmount().setScale(2, RoundingMode.HALF_UP));
         tx.setDiscount(discount.setScale(2, RoundingMode.HALF_UP));
         tx.setPenalty(penalty.setScale(2, RoundingMode.HALF_UP));
         tx.setFinalPaidAmount(finalPaid);
+        tx.setAppliedAmount(allocation.appliedAmount());
+        tx.setSuspenseAmount(allocation.suspenseAmount());
+        tx.setIdempotencyKey(idempotencyKey);
+        tx.setRequestFingerprint(requestFingerprint);
+        tx.setAccountId(accountId);
+        tx.setCurrency(currency);
         tx.setPaymentDate(paymentDate);
         return paymentTxRepo.save(tx);
     }
@@ -220,29 +297,66 @@ public class LoanPaymentService {
         generalEvent.setAggregateType("PAYMENT_TX");
         generalEvent.setAggregateId(tx.getId().toString());
         generalEvent.setEventType("PAYMENT_SUBMITTED");
-        generalEvent.setPayloadJson(toJson(new PaymentSubmittedEventPayload(arrangement.getArrangementUUID(), tx.getId(), null)));
+        generalEvent.setPayloadJson(toJson(new PaymentSubmittedEventPayload(
+                arrangement.getArrangementUUID(),
+                tx.getId(),
+                tx.getFinalPaidAmount())));
         outboxRepo.save(generalEvent);
 
+        BigDecimal loanReductionAmount = tx.getAppliedAmount() != null ? tx.getAppliedAmount() : tx.getFinalPaidAmount();
         OutboxEvent loanUpdateEvent = new OutboxEvent();
         loanUpdateEvent.setAggregateType("LOAN_UPDATE");
         loanUpdateEvent.setAggregateId(arrangement.getLoanAgreementUUID());
         loanUpdateEvent.setEventType("PAYMENT_POSTED");
-        loanUpdateEvent.setPayloadJson(toJson(new LoanUpdateEventPayload(arrangement.getLoanAgreementUUID(), tx.getId(), arrangement.getArrangementUUID())));
+        loanUpdateEvent.setPayloadJson(toJson(new LoanUpdateEventPayload(
+                arrangement.getLoanAgreementUUID(),
+                tx.getId(),
+                arrangement.getArrangementUUID(),
+                loanReductionAmount)));
         outboxRepo.save(loanUpdateEvent);
     }
 
     private SubmitPaymentResponseDto buildSubmitPaymentResponseDto(LoanPaymentTx tx, LoanPaymentArrangement arrangement, BigDecimal finalPaid, BigDecimal discount, BigDecimal penalty, LocalDateTime paymentDate) {
+        BigDecimal totalSuspense = arrangement.getUnappliedSuspense() != null
+                ? arrangement.getUnappliedSuspense().setScale(2, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal txApplied = tx.getAppliedAmount() != null ? tx.getAppliedAmount() : finalPaid;
         return SubmitPaymentResponseDto.builder()
                 .transactionId(tx.getId().toString())
                 .arrangementUUID(arrangement.getArrangementUUID())
                 .finalPaidAmount(finalPaid)
+                .appliedAmount(txApplied)
+                .unappliedSuspenseAmount(totalSuspense)
                 .discount(discount)
                 .penalty(penalty)
                 .paymentDate(paymentDate)
-                .updatedRemainingAmount(arrangement.getRemainingAmount().setScale(2, RoundingMode.HALF_UP))
+                .updatedRemainingAmount(arrangement.getRemainingAmount().max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP))
                 .updatedArrangementVersion(arrangement.getArrangementVersion())
                 .build();
     }
+
+    private String normalizeIdempotencyKey(String key) {
+        return (key == null || key.isBlank()) ? null : key.trim();
+    }
+
+    private String computeRequestFingerprint(String arrangementUUID, BigDecimal payAmount, String accountId, String currency) {
+        String normalizedAmount = payAmount != null
+                ? payAmount.setScale(2, RoundingMode.HALF_UP).toPlainString()
+                : "0.00";
+        String canonical = String.join("|",
+                String.valueOf(arrangementUUID),
+                normalizedAmount,
+                accountId,
+                currency);
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(digest);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+
+    private record AllocationResult(BigDecimal appliedAmount, BigDecimal suspenseAmount) {}
 
     private void saveAuditLog(String event, String arrangementUUID, String payload) {
         if (auditRepo == null) return; // if Mongo not used
@@ -281,6 +395,7 @@ public class LoanPaymentService {
 
     static record LoanUpdateEventPayload(String loanAgreementUUID,
                                          Long txId,
-                                         String arrangementUUID) {}
+                                         String arrangementUUID,
+                                         java.math.BigDecimal paidAmount) {}
 
 }

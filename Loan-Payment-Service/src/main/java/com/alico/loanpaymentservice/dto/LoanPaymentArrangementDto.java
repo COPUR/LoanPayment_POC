@@ -14,6 +14,7 @@ public class LoanPaymentArrangementDto {
     private BigDecimal totalAmount;
     private BigDecimal remainingAmount;
     private BigDecimal paidAmount;
+    private BigDecimal unappliedSuspenseAmount;
     private Integer installmentSize;
     private LocalDateTime expectedPaymentDate;
     private Long arrangementVersion;  // concurrency version

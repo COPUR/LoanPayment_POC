@@ -12,6 +12,8 @@ public class SubmitPaymentResponseDto {
     private String transactionId;
     private String arrangementUUID;
     private BigDecimal finalPaidAmount;
+    private BigDecimal appliedAmount;
+    private BigDecimal unappliedSuspenseAmount;
     private BigDecimal discount;
     private BigDecimal penalty;
     private LocalDateTime paymentDate;

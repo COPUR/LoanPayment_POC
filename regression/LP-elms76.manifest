@@ -1,0 +1,57 @@
+# LoanPayment_POC Cumulative Regression Manifest — ELMS-76 (LP-P0-FIX)
+# Builds on LP-baseline.manifest; verified on OpenJDK 25.0.4.1 LTS (Gradle 9.9.2, Spring Boot 3.5.16)
+card: ELMS-76 (LP-P0-FIX)
+parent_manifest: regression/LP-baseline.manifest
+supersedes_known_wrong:
+  - com.alico.loanservice.service.LoanUpdateProcessorTest: fixed hardcoded +1000 bug; now asserts exact paidAmount subtraction, txId redelivery idempotency, non-negative floor, and validation.
+
+summary:
+  modules: 5
+  tests_total: 76
+  failures: 0
+  errors: 0
+  skipped: 0
+  weighted_line_coverage: 1256/2247 (55.90%)
+
+modules:
+  Gateway:
+    tests_total: 20
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 425/530 (80.19%)
+    elms76_changes:
+      - GatewayFilterConfiguration & application.yml preserve full /api/v1/loan/** and /api/v1/payment/** paths without prefix stripping.
+  Bank-Wide-Services:
+    tests_total: 17
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 181/700 (25.86%)
+  Loan-Service:
+    tests_total: 21
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 261/336 (77.68%)
+    elms76_changes:
+      - LoanUpdateProcessor subtracts exact paidAmount with ProcessedLoanPaymentEvent txId idempotency and >=0 floor.
+      - LoanUpdateListener propagates failures to DefaultErrorHandler + DeadLetterPublishingRecoverer (loan-updates.DLT).
+  Loan-Payment-Service:
+    tests_total: 16
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 355/486 (73.05%)
+    elms76_changes:
+      - SubmitPayment supports Idempotency-Key + SHA-256 requestFingerprint (idempotent replay, 409 Conflict on mismatch).
+      - Overpayment caps applied principal reduction at remaining due and routes excess into unappliedSuspense (never negative balance).
+      - Outbox PaymentSubmittedEventPayload & LoanUpdateEventPayload populate non-null paidAmount/finalPaidAmount.
+  General-Transaction-Services:
+    tests_total: 2
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 34/195 (17.44%)
+    elms76_changes:
+      - EventConsumer subscribes to aligned topics (general-transactions-loanpayment, general-transactions-loans, general-transactions-loan-execution, general-transactions, payment-events) and rejects malformed payloads.

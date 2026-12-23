@@ -24,6 +24,7 @@ public class LoanPaymentArrangement {
     private BigDecimal totalAmount;
     private BigDecimal remainingAmount;
     private BigDecimal paidAmount;
+    private BigDecimal unappliedSuspense = BigDecimal.ZERO;
     private Integer installmentSize;
 
     private LocalDateTime expectedPaymentDate;
@@ -39,6 +40,7 @@ public class LoanPaymentArrangement {
         this.createdAt = LocalDateTime.now();
         this.paidAmount = BigDecimal.ZERO; // default
         this.remainingAmount = this.totalAmount; // default
+        this.unappliedSuspense = BigDecimal.ZERO;
     }
 
     @PreUpdate

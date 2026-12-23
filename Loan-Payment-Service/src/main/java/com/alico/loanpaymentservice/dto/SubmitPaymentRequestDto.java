@@ -13,4 +13,7 @@ public class SubmitPaymentRequestDto {
     private LocalDateTime paymentDate;
     private BigDecimal payAmount;
     private Long arrangementVersion;  // optional concurrency check
+    private String idempotencyKey;
+    private String accountId;
+    private String currency;
 }
