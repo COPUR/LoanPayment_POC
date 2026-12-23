@@ -53,7 +53,7 @@ spring.security:
 
 security:
   jwt:
-    secret: ${JWT_SECRET:dev-only-unused-placeholder-key-at-least-32-chars}
+    secret: ${JWT_SECRET:}
     issuer: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
     validity-hours: 24
     default-quota: 100
@@ -100,6 +100,10 @@ services:
     url: ${LOAN_SERVICE_URL:http://loan-service:8082}
   payment:
     url: ${PAYMENT_SERVICE_URL:http://loan-payment-service:8083}
+  currentAccount:
+    url: ${CURRENT_ACCOUNT_SERVICE_URL:http://current-account-service:8084}
+  paymentExecution:
+    url: ${PAYMENT_EXECUTION_SERVICE_URL:http://payment-execution-service:8085}
 
 # Management endpoints
 management:

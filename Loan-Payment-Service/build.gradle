@@ -54,7 +54,6 @@ dependencies {
     // Lombok
     compileOnly "org.projectlombok:lombok"
     annotationProcessor "org.projectlombok:lombok"
-    implementation 'org.springframework.security:spring-security-jwt:1.1.1.RELEASE'
     implementation 'org.springframework.security:spring-security-oauth2-client:6.4.2'
 
     // Micrometer Tracing with Zipkin

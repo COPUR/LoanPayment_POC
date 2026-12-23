@@ -72,6 +72,10 @@ class GatewayIntegrationTest {
                 () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
         registry.add("services.payment.url",
                 () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
+        registry.add("services.currentAccount.url",
+                () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
+        registry.add("services.paymentExecution.url",
+                () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
         registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", jwksHelper::jwkSetUri);
         registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", jwksHelper::issuerUri);
     }
@@ -156,6 +160,24 @@ class GatewayIntegrationTest {
                 .exchange()
                 .expectStatus().isOk();
 
+        // CUSTOMER calling account opening -> 403 Forbidden; LOAN_OFFICER -> allowed (200 from stub)
+        webTestClient.post().uri("/api/v1/accounts")
+                .header("Authorization", "Bearer " + customerToken)
+                .exchange()
+                .expectStatus().isForbidden();
+        webTestClient.post().uri("/api/v1/accounts")
+                .header("Authorization", "Bearer " + officerToken)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.path").isEqualTo("/api/v1/accounts");
+
+        // Payment execution allowed for CUSTOMER
+        webTestClient.post().uri("/api/v1/payment-executions")
+                .header("Authorization", "Bearer " + customerToken)
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.path").isEqualTo("/api/v1/payment-executions");
+
         webTestClient.post().uri("/fallback/payment/test")
                 .header("Authorization", "Bearer " + customerToken)
                 .exchange()
@@ -168,6 +190,14 @@ class GatewayIntegrationTest {
     @Test
     void testUnauthorizedRequest() {
         webTestClient.get().uri("/loan/123")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        webTestClient.post().uri("/api/v1/accounts")
+                .exchange()
+                .expectStatus().isUnauthorized();
+
+        webTestClient.post().uri("/api/v1/payment-executions")
                 .exchange()
                 .expectStatus().isUnauthorized();
 

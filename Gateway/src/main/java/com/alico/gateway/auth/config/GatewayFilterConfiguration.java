@@ -30,6 +30,12 @@ public class GatewayFilterConfiguration {
     
     @Value("${services.bankwide.url:http://bankwide-services:8081}")
     private String bankWideServicesUrl;
+
+    @Value("${services.currentAccount.url:http://current-account-service:8084}")
+    private String currentAccountServiceUrl;
+
+    @Value("${services.paymentExecution.url:http://payment-execution-service:8085}")
+    private String paymentExecutionServiceUrl;
     
     /**
      * Configure routes with circuit breakers and fallbacks
@@ -66,6 +72,22 @@ public class GatewayFilterConfiguration {
                                 .rewritePath("/device/(?<segment>.*)", "/device/${segment}"))
                         .uri(bankWideServicesUrl))
                 
+                // Current-Account Service (BIAN deposits/ledgers)
+                .route("current-account-service", r -> r.path("/api/v1/accounts", "/api/v1/accounts/**")
+                        .filters(f -> f
+                                .circuitBreaker(c -> c
+                                        .setName("paymentServiceCircuitBreaker")
+                                        .setFallbackUri("forward:/fallback/payment")))
+                        .uri(currentAccountServiceUrl))
+
+                // Payment-Execution Service (BIAN control records + Temporal saga)
+                .route("payment-execution-service", r -> r.path("/api/v1/payment-executions", "/api/v1/payment-executions/**")
+                        .filters(f -> f
+                                .circuitBreaker(c -> c
+                                        .setName("paymentServiceCircuitBreaker")
+                                        .setFallbackUri("forward:/fallback/payment")))
+                        .uri(paymentExecutionServiceUrl))
+
                 .build();
     }
 

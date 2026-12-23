@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.http.MediaType;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -60,6 +62,16 @@ class CurrentAccountReferencePatternTest extends AbstractPostgresTest {
         auditRepo.deleteAll();
         postingRepo.deleteAll();
         accountRepo.deleteAll();
+    }
+
+    @Test
+    void anonymousCallsToBusinessEndpointsMustBeDeniedWith401() throws Exception {
+        mockMvc.perform(get("/api/v1/accounts/ACC-ANY"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/accounts")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accountId\":\"ACC-ANON\",\"customerId\":\"C1\",\"currency\":\"USD\",\"initialBalance\":100.00}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -138,17 +150,30 @@ class CurrentAccountReferencePatternTest extends AbstractPostgresTest {
 
     @Test
     void httpEndpointsErrorMappingsLexicographicTransferAndOutboxRelayModesWork() throws Exception {
+        var officerJwt = jwt().authorities(new SimpleGrantedAuthority("ROLE_LOAN_OFFICER"));
+        var customerJwt = jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
+
+        // Customer cannot open accounts (requires LOAN_OFFICER or ADMIN) -> 403
         mockMvc.perform(post("/api/v1/accounts")
+                        .with(customerJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"accountId\":\"ACC-FORBID\",\"customerId\":\"C1\",\"currency\":\"USD\",\"initialBalance\":100.00}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/accounts")
+                        .with(officerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":\"ACC-Z\",\"customerId\":\"C1\",\"currency\":\"USD\",\"initialBalance\":500.00}"))
                 .andExpect(status().isCreated());
         mockMvc.perform(post("/api/v1/accounts")
+                        .with(officerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":\"ACC-A\",\"customerId\":\"C2\",\"currency\":\"USD\",\"initialBalance\":500.00}"))
                 .andExpect(status().isCreated());
 
         // Lexicographic lock order verifies ACC-A is locked before ACC-Z regardless of transfer direction
         mockMvc.perform(post("/api/v1/accounts/transfers")
+                        .with(customerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fromAccountId\":\"ACC-Z\",\"toAccountId\":\"ACC-A\",\"transactionReference\":\"TRF-1\",\"amount\":150.00,\"currency\":\"USD\"}"))
                 .andExpect(status().isOk())
@@ -157,35 +182,40 @@ class CurrentAccountReferencePatternTest extends AbstractPostgresTest {
                 .andExpect(jsonPath("$.fromBalanceAfter").value(350.00))
                 .andExpect(jsonPath("$.toBalanceAfter").value(650.00));
 
-        mockMvc.perform(get("/api/v1/accounts/ACC-A"))
+        mockMvc.perform(get("/api/v1/accounts/ACC-A").with(customerJwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.balance").value(650.00));
 
-        mockMvc.perform(get("/api/v1/accounts/MISSING"))
+        mockMvc.perform(get("/api/v1/accounts/MISSING").with(customerJwt))
                 .andExpect(status().isNotFound());
 
         mockMvc.perform(post("/api/v1/accounts/ACC-A/debits")
+                        .with(customerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":\"ACC-A\",\"transactionReference\":\"HTTP-D1\",\"amount\":100.00,\"currency\":\"USD\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.balanceAfter").value(550.00));
 
         mockMvc.perform(post("/api/v1/accounts/ACC-A/debits")
+                        .with(customerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":\"ACC-A\",\"transactionReference\":\"HTTP-D1\",\"amount\":200.00,\"currency\":\"USD\"}"))
                 .andExpect(status().isConflict());
 
         mockMvc.perform(post("/api/v1/accounts/ACC-A/debits")
+                        .with(customerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":\"ACC-A\",\"transactionReference\":\"HTTP-BAD\",\"amount\":9999.00,\"currency\":\"USD\"}"))
                 .andExpect(status().isUnprocessableEntity());
 
         mockMvc.perform(post("/api/v1/accounts/ACC-A/debits")
+                        .with(customerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accountId\":\"ACC-A\",\"transactionReference\":\"HTTP-EUR\",\"amount\":10.00,\"currency\":\"EUR\"}"))
                 .andExpect(status().isBadRequest());
 
         mockMvc.perform(post("/api/v1/accounts/reversals")
+                        .with(officerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"originalTransactionReference\":\"HTTP-D1\"}"))
                 .andExpect(status().isOk())

@@ -36,7 +36,9 @@ public class JwtTokenService {
             @Value("${security.jwt.default-quota:100}") int defaultQuota,
             @Value("${security.jwt.issuer:BankAPI}") String issuer) {
         this.redisTemplate = redisTemplate;
-        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes());
+        this.secretKey = (secret != null && !secret.isBlank())
+                ? Keys.hmacShaKeyFor(secret.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                : Keys.secretKeyFor(SignatureAlgorithm.HS256);
         this.tokenValidityHours = tokenValidityHours;
         this.defaultQuota = defaultQuota;
         this.issuer = issuer;
