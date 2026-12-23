@@ -211,7 +211,7 @@ class Elms78CoverageExpansionTest {
         e3.setAggregateId("other-1");
         e3.setPayloadJson("{}");
 
-        when(outboxRepo.findByPublishedFalse()).thenReturn(List.of(e1, e2, e3));
+        when(outboxRepo.findPendingBatchForUpdateSkipLocked(anyInt())).thenReturn(List.of(e1, e2, e3));
         when(kafkaTemplate.send(anyString(), anyString(), anyString()))
                 .thenReturn(CompletableFuture.completedFuture(null));
 
@@ -221,7 +221,7 @@ class Elms78CoverageExpansionTest {
         verify(kafkaTemplate).send("general-transactions-loanpayment", "other-1", "{}");
         verify(outboxRepo, times(3)).save(any(OutboxEvent.class));
 
-        when(outboxRepo.findByPublishedFalse()).thenReturn(List.of(e1));
+        when(outboxRepo.findPendingBatchForUpdateSkipLocked(anyInt())).thenReturn(List.of(e1));
         when(kafkaTemplate.send(anyString(), anyString(), anyString())).thenThrow(new RuntimeException("broker down"));
         assertThatThrownBy(publisher::publishOutboxEvents).isInstanceOf(RuntimeException.class);
 
