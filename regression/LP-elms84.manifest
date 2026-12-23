@@ -1,0 +1,181 @@
+# LoanPayment_POC Cumulative Regression Manifest — ELMS-84 (LP-CI Free-Only Local-First CI Gates)
+# Builds on LP-elms77.manifest (origin/main @ 1c11b61); adds executable Cucumber acceptance journeys, dynamic 7-module cumulative regression gate, osv-scanner, trivy + SBOM, and JaCoCo coverage badge
+card: ELMS-84 (LP-CI)
+parent_manifest: regression/LP-elms77.manifest
+ci_gates: ci/security, ci/osv, ci/trivy, ci/build, ci/test, ci/cucumber, ci/coverage, ci/regression
+
+summary:
+  modules: 7
+  tests_total: 110
+  failures: 0
+  errors: 0
+  skipped: 0
+  weighted_line_coverage: 2619/2833 (92.45%)
+
+modules:
+  Gateway:
+    tests_total: 22
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 482/530 (90.94%)
+  Bank-Wide-Services:
+    schema: bank_wide
+    flyway: db/migration/V1__init.sql
+    tests_total: 23
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 653/700 (93.29%)
+  Loan-Service:
+    schema: loan_service
+    flyway: db/migration/V1__init.sql
+    tests_total: 24
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 331/364 (90.93%)
+  Loan-Payment-Service:
+    schema: loan_payment
+    flyway: db/migration/V1__init.sql
+    tests_total: 29
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 484/506 (95.65%)
+  General-Transaction-Services:
+    schema: general_tx
+    flyway: db/migration/V1__init.sql
+    tests_total: 7
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 186/200 (93.00%)
+  Current-Account-Service:
+    schema: current_account
+    flyway: db/migration/V1__init.sql
+    tests_total: 3
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 273/305 (89.51%)
+  Payment-Execution-Service:
+    schema: payment_execution
+    flyway: db/migration/V1__init.sql
+    tests_total: 2
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 210/228 (92.11%)
+
+test_cases:
+  - Gateway:com.alico.gateway.GatewayApplicationTests.contextLoads()
+  - Gateway:com.alico.gateway.GatewayIntegrationTest.testAuthorizedRequest()
+  - Gateway:com.alico.gateway.GatewayIntegrationTest.testUnauthorizedRequest()
+  - Gateway:com.alico.gateway.QuotaExceededInterceptorAndFallbackTest.quotaInterceptorHandlesNonQuotaMissingBearerValidQuotaExhaustedQuotaAndErrors()
+  - Gateway:com.alico.gateway.QuotaExceededInterceptorAndFallbackTest.fallbackControllerReturns503ForAllServices()
+  - Gateway:com.alico.gateway.auth.JwtTokenServiceTest.testValidateTokenAndClaimsAndQuotaAndRevoke()
+  - Gateway:com.alico.gateway.auth.JwtTokenServiceTest.testInvalidToken()
+  - Gateway:com.alico.gateway.auth.JwtTokenServiceTest.testGetOrCreateToken_NewUser()
+  - Gateway:com.alico.gateway.auth.RateLimitServiceTest.testAllowRequest_QuotaExceeded()
+  - Gateway:com.alico.gateway.auth.RateLimitServiceTest.testAllowRequest_FirstRequest()
+  - Gateway:com.alico.gateway.auth.RateLimitServiceTest.testAllowRequest_WithinQuota()
+  - Gateway:com.alico.gateway.auth.client.JWTAuthServiceClientTest.registerUserAndLoginSuccessAndErrorBranches()
+  - Gateway:com.alico.gateway.auth.filter.AuthAuthzLoggingFilterTest.worksWithoutKafkaProducer()
+  - Gateway:com.alico.gateway.auth.filter.AuthAuthzLoggingFilterTest.enforcesAuthOnProtectedRoutesAndAllowsOidcBypass()
+  - Gateway:com.alico.gateway.auth.filter.PostRequestFilterTest.filtersSuccessfulQuotaRoutesAndSkipsNonQuotaOrErrors()
+  - Gateway:com.alico.gateway.auth.service.AuditLogServiceTest.handlesNullProducerAndCallbackAndSerializationExceptions()
+  - Gateway:com.alico.gateway.auth.service.AuditLogServiceTest.publishesAuditEventsWithForwardedIp()
+  - Gateway:com.alico.gateway.auth.service.TokenQuotaServiceTest.resetQuotaAndHandleQuotaExceededWorkAsExpected()
+  - Gateway:com.alico.gateway.auth.service.TokenQuotaServiceTest.checkAndDecrementQuotaUpdatesHeadersWhenAvailable()
+  - Gateway:com.alico.gateway.auth.service.TokenQuotaServiceTest.delegatesQuotaAndSubAndFetchesResetTime()
+  - Gateway:com.alico.gateway.auth.service.TokenQuotaServiceTest.checkAndDecrementQuotaRejectsInvalidOrExhaustedTokens()
+  - Gateway:com.alico.gateway.controller.OidcControllerTest.testLoginCreatesToken()
+  - Bank-Wide-Services:com.alico.bankwideservices.BankWideServicesApplicationTests.contextLoads()
+  - Bank-Wide-Services:com.alico.bankwideservices.controller.AuthControllersAndExceptionHandlerTest.authAndAuthorizationControllersHandleLoginRefreshRevokeAndAdminCheck()
+  - Bank-Wide-Services:com.alico.bankwideservices.controller.AuthControllersAndExceptionHandlerTest.globalExceptionHandlerAndFactoriesCoverAllOAuthErrorMappings()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.AuthenticationAndLifecycleTest.authenticationManagementHandlesSuccessLockoutDisabledAndParamValidation()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.AuthenticationAndLifecycleTest.tokenLifecycleAndAuthorizationAndDomainTokenBehaviorsWork()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.updateCreditLimit_shouldUpdateLimit_whenValidLimitProvided()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.findByNameAndSurname_shouldReturnCustomer_whenCustomerExists()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.increaseUsedCredit_shouldThrowException_whenCustomerDoesNotHaveEnoughCredit()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.decreaseUsedCredit_shouldUpdateCredit()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.findById_shouldReturnCustomer_whenCustomerExists()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.updateCreditLimit_shouldThrowException_whenNegativeLimitProvided()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.findAllWithSufficientCredit_shouldReturnCustomers_withEnoughCredit()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.hasSufficientCredit_shouldReturnFalse_whenCustomerDoesNotHaveEnoughCredit()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.hasSufficientCredit_shouldThrowException_whenCustomerNotFound()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.increaseUsedCredit_shouldUpdateCredit_whenCustomerHasEnoughCredit()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.CustomerServiceTest.hasSufficientCredit_shouldReturnTrue_whenCustomerHasEnoughCredit()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.TokenManagementServiceTest.enforcesIpRateLimitAndValidationAndRefreshFailureBranches()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.TokenManagementServiceTest.createsValidatesRefreshesAndRevokesUserAndClientTokens()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.TokenServiceTest.createTokenPersistsAValidTokenKeyedByStringId()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.TokenServiceTest.getTokenReturnsEmptyForUnknownId()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.TokenServiceTest.hasPermissionRequiresAValidTokenAndMatchingRole()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.TokenServiceTest.validateTokenIsFalseForUnknownAndRevokedIds()
+  - Bank-Wide-Services:com.alico.bankwideservices.service.TokenServiceTest.revokeTokenRejectsUnknownIdsAndDoubleRevocation()
+  - Loan-Service:MoneytaryTest.givenAmounts_whenStringified_thanEquals()
+  - Loan-Service:MoneytaryTest.givenLocale_whenFormatted_thanEquals()
+  - Loan-Service:MoneytaryTest.givenAmounts_whenSummed_thanCorrect()
+  - Loan-Service:MoneytaryTest.givenCurrencyCode_whenString_thanExist()
+  - Loan-Service:MoneytaryTest.givenAmount_whenCustomFormat_thanEquals()
+  - Loan-Service:MoneytaryTest.givenCurrencies_whenCompared_thanNotequal()
+  - Loan-Service:MoneytaryTest.givenAmount_whenRounded_thanEquals()
+  - Loan-Service:MoneytaryTest.givenArithmetic_whenStringified_thanEqualsAmount()
+  - Loan-Service:MoneytaryTest.givenAmount_whenDivided_thanThrowsException()
+  - Loan-Service:com.alico.loanservice.LoanAgreementValidationTest.testValidLoanAgreement()
+  - Loan-Service:com.alico.loanservice.LoanAgreementValidationTest.testInvalidInstallments()
+  - Loan-Service:com.alico.loanservice.LoanControllerIntegrationTest.GET /loan/{loanId} - should fetch loan details
+  - Loan-Service:com.alico.loanservice.LoanControllerIntegrationTest.POST /loan - should create a new loan and return 201
+  - Loan-Service:com.alico.loanservice.config.KafkaCircuitBreakerAndEnumsTest.sendsWithCircuitBreakerAndFallsBackCleanlyOnFailure()
+  - Loan-Service:com.alico.loanservice.controller.LoanControllerIntegrationTest.GET /loan/{loanId} - should fetch loan details
+  - Loan-Service:com.alico.loanservice.controller.LoanControllerIntegrationTest.POST /loan - should create a new loan and return 201
+  - Loan-Service:com.alico.loanservice.kafka.LoanServiceKafkaIntegrationTest.testEmbeddedKafkaBroker_sendMessageAndConsume()
+  - Loan-Service:com.alico.loanservice.kafka.LoanUpdateDltIntegrationTest.processesValidLoanUpdateOnceWithJpaPersistenceAndRoutesPoisonPillToDlt()
+  - Loan-Service:com.alico.loanservice.kafka.LoanUpdateListenerTest.rethrowsProcessingFailureForErrorHandlerAndDltInsteadOfSwallowing()
+  - Loan-Service:com.alico.loanservice.outbox.OutboxPublisherTest.supportsSkipLockedAndDebeziumModesCleanly()
+  - Loan-Service:com.alico.loanservice.service.LoanServiceTest.updateLoanValidatesMissingVersionConflictAndPublishesKafka()
+  - Loan-Service:com.alico.loanservice.service.LoanServiceTest.createLoanPersistsAgreementExecutionAndOutboxAndRejectsDuplicates()
+  - Loan-Service:com.alico.loanservice.service.LoanServiceTest.fetchLoanDetailsDeleteLoanAndResponseDtoConstructor()
+  - Loan-Service:com.alico.loanservice.service.LoanUpdateProcessorTest.processesLoanUpdateEventAndRejectsUnknownLoan()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms76MoneyCorrectnessTest.overpaymentCapsRemainingAtZeroAndFollowOnPaymentGoesPureSuspenseWithoutLoanUpdateOutbox()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms76MoneyCorrectnessTest.idempotencyKeyEnforcesBearerAuthReplaysSameTxAndRejectsMismatchesWith409()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms78CoverageExpansionTest.thresholdControllerCoversGetCreateUpdateAndConflictErrorPaths()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms78CoverageExpansionTest.legacyControllerSupportsCrudIdempotencySuspenseAndThresholdValidation()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms78CoverageExpansionTest.outboxPublisherRoutesAllAggregateTypesExceptionHandlerAndSecurityRealmRolesWork()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentServiceApplicationTests.contextLoads()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentServiceIntegrationTest.testSubmitPayment()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentServiceTest.testUpdateArrangementChecksVersionAndWritesOutbox()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentServiceTest.testCreateArrangementPersistsAndRejectsDuplicates()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentServiceTest.testGetArrangementAndNotFound()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentServiceTest.testSubmitPaymentAppliesEarlyDiscountAndLatePenalty()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentThresholdServiceTest.getAndUpdateThresholdValueCoversFoundMissingAndVersionConflict()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentThresholdServiceTest.createThresholdValidatesRejectsDuplicatesAndPersists()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentsControllerV1Test.rejectsInvalidPayloadsAndThresholdBreachesWith400()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.LoanPaymentsControllerV1Test.createGetUpdateAndSubmitPaymentEndpoints()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms74RepoBaselineTest.hygieneBaselineMustRecordScanPr4AssessmentAndDeferredElms93Removals()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms74RepoBaselineTest.evaluationLicenseMustExistAndRestrictToEvaluationOnlyAllRightsReserved()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms75Java25BaselineTest.allModulesMustExposeUnfilteredJacocoLineReportsAndBaselineManifest()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms75Java25BaselineTest.allModulesAndCiMustTargetJava25LtsNever21Or26()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms77BianBoundariesContractTest.currentAccountAndPaymentExecutionServicesMustExistWithDedicatedSchemasJava25AndNoXa()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms77BianBoundariesContractTest.existingLoanAndPaymentServicesMustFollowSpringTransactionAndOutboxRules()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms78PostgresFlywayContractTest.allJpaServicesMustUsePostgresFlywayTestcontainersWithDedicatedSchemaAndZeroH2()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.executableCucumberAcceptanceSuiteAndCiScriptsMustExistWithoutStubs()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.readmeAndCoverageBadgeMustExistAndShowMeasuredCoverage()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.requiredGatesWorkflowMustEnforceFreeRunnersSecurityCucumberRegressionAndCoverageBadge()
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Create an arrangement and submit a timely payment
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Overpayment caps remaining balance at zero and routes excess to suspense
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Idempotent payment replay returns identical transaction and payload mismatch returns 409
+  - Loan-Payment-Service:feature_classpath_features/loan_payment_acceptance.feature.Unauthenticated call to submit-payment is rejected with 401
+  - General-Transaction-Services:com.alico.generaltransactionservices.GeneralTransactionServicesApplicationTests.contextLoads()
+  - General-Transaction-Services:com.alico.generaltransactionservices.entity.EventSchemaValidationAndProducerTest.eventProducerPublishesAndConsumerHandlesAggregateFallbackAndRejectsBlankOrArray()
+  - General-Transaction-Services:com.alico.generaltransactionservices.entity.EventSchemaValidationAndProducerTest.validatesJsonEventsAgainstDbSchemasAndRejectsInvalidOrMissingSchemas()
+  - General-Transaction-Services:com.alico.generaltransactionservices.pubsub.EventConsumerDltIntegrationTest.consumesValidAlignedTopicEventAndRoutesMalformedPayloadToDlt()
+  - General-Transaction-Services:com.alico.generaltransactionservices.pubsub.EventConsumerTest.consumerSubscribesToAlignedLoanAndPaymentTopicsAndRejectsMalformedPayloads()
+  - General-Transaction-Services:com.solace.payment.domain.service.SolaceTokenDomainTest.tokenValueObjectsAndRehydrationValidateInvariants()
+  - General-Transaction-Services:com.solace.payment.domain.service.SolaceTokenDomainTest.tokenLifecycleCreateValidatePermissionRevokeAndExpiryWork()
+  - Current-Account-Service:com.alico.currentaccount.CurrentAccountConcurrencyTest.concurrentDistinctDebitsAndIdenticalIdempotencyRacePreserveExactBalance()
+  - Current-Account-Service:com.alico.currentaccount.CurrentAccountReferencePatternTest.httpEndpointsErrorMappingsLexicographicTransferAndOutboxRelayModesWork()
+  - Current-Account-Service:com.alico.currentaccount.CurrentAccountReferencePatternTest.referenceDebitIdempotentReplayMismatchReversalAndRequiresNewAudit()
+  - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.temporalSagaCommitsEachControlRecordStateSeparatelyAndCompensatesFailures()
+  - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.httpControllerRestDomainPortsAndOutboxRelayWork()
