@@ -5,11 +5,12 @@ import com.alico.loanservice.entity.ProcessedLoanPaymentEvent;
 import com.alico.loanservice.repository.LoanAgreementRepository;
 import com.alico.loanservice.repository.ProcessedLoanPaymentEventRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.transaction.Transactional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -41,7 +42,7 @@ public class LoanUpdateProcessor {
         this.processedEventRepo = processedEventRepo;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = Exception.class)
     public void processLoanUpdateEvent(String eventJson) throws Exception {
         LoanUpdateEventPayload payload = objectMapper.readValue(eventJson, LoanUpdateEventPayload.class);
 

@@ -9,9 +9,10 @@ import com.alico.loanservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanservice.repository.LoanAgreementRepository;
 import com.alico.loanservice.repository.LoanExecutionRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.transaction.Transactional;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -37,7 +38,7 @@ public class LoanService {
         this.executionRepo = executionRepo;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoanResponseDto createLoan(LoanRequestDto req) {
         if (req.getAgreementUUID() != null) {
             Optional<LoanAgreement> existing =
@@ -77,7 +78,7 @@ public class LoanService {
         return toLoanResponseDto(saved, execution, "all");
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public LoanResponseDto updateLoan(String loanId, LoanUpdateRequestDto updateRequest) {
         var existingOpt = agreementRepo.findByAgreementUUID(loanId);
         if (existingOpt.isEmpty()) {
@@ -108,19 +109,28 @@ public class LoanService {
         LoanAgreement updated = agreementRepo.save(agreement);
         LoanExecution execution = new LoanExecution(agreement.getAgreementUUID(), LoanAgreementStatus.PREPARED);
 
-        kafkaTemplate.send("general-transactions-loans",
-                toJson(java.util.Map.of(
-                        "eventType", "LOAN_UPDATED",
-                        "agreementUUID", String.valueOf(updated.getAgreementUUID()))));
-        kafkaTemplate.send("general-transactions-loan-execution",
-                toJson(java.util.Map.of(
-                        "eventType", "EXECUTION_PREPARED",
-                        "executionUUID", String.valueOf(execution.getExecutionUUID()),
-                        "agreementUUID", String.valueOf(updated.getAgreementUUID()))));
+        OutboxLoanEvent loanUpdatedEvent = new OutboxLoanEvent();
+        loanUpdatedEvent.setAggregateType("LOAN_AGREEMENT");
+        loanUpdatedEvent.setAggregateId(updated.getAgreementUUID());
+        loanUpdatedEvent.setEventType("LOAN_UPDATED");
+        loanUpdatedEvent.setPayload(toJson(java.util.Map.of(
+                "eventType", "LOAN_UPDATED",
+                "agreementUUID", String.valueOf(updated.getAgreementUUID()))));
+        outboxRepo.save(loanUpdatedEvent);
+
+        OutboxLoanEvent execEvent = new OutboxLoanEvent();
+        execEvent.setAggregateType("LOAN_EXECUTION");
+        execEvent.setAggregateId(updated.getAgreementUUID());
+        execEvent.setEventType("EXECUTION_PREPARED");
+        execEvent.setPayload(toJson(java.util.Map.of(
+                "eventType", "EXECUTION_PREPARED",
+                "executionUUID", String.valueOf(execution.getExecutionUUID()),
+                "agreementUUID", String.valueOf(updated.getAgreementUUID()))));
+        outboxRepo.save(execEvent);
         return toLoanResponseDto(updated, execution, "all");
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public LoanResponseDto fetchLoanDetails(String loanId, String objectType) {
         var agreementOpt = agreementRepo.findByAgreementUUID(loanId);
         if (agreementOpt.isEmpty()) {
@@ -138,7 +148,7 @@ public class LoanService {
         return toLoanResponseDto(agreement, execution, objectType);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteLoan(String loanId) {
         var agreementOpt = agreementRepo.findByAgreementUUID(loanId);
         if (agreementOpt.isEmpty()) {

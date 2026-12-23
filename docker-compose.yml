@@ -159,6 +159,50 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
       KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
+      LP_OUTBOX_MODE: ${LP_OUTBOX_MODE:-skip-locked}
+    networks:
+      - banknet
+
+  current-account-service:
+    image: current-account-service:latest
+    container_name: currentaccount
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    ports:
+      - "8084:8084"
+    environment:
+      SERVER_PORT: 8084
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
+      DB_USERNAME: ${POSTGRES_USER:-loanpayment}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
+      LP_OUTBOX_MODE: ${LP_OUTBOX_MODE:-skip-locked}
+    networks:
+      - banknet
+
+  payment-execution-service:
+    image: payment-execution-service:latest
+    container_name: paymentexecution
+    depends_on:
+      postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    ports:
+      - "8085:8085"
+    environment:
+      SERVER_PORT: 8085
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
+      DB_USERNAME: ${POSTGRES_USER:-loanpayment}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
+      CURRENT_ACCOUNT_SERVICE_URL: http://current-account-service:8084
+      LOAN_SERVICE_URL: http://loan-service:8082
+      TEMPORAL_NAMESPACE: fam-lend.enhanced-loan-management
+      LP_OUTBOX_MODE: ${LP_OUTBOX_MODE:-skip-locked}
     networks:
       - banknet
 
