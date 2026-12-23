@@ -1,16 +1,16 @@
 # LoanPayment_POC Cumulative Regression Manifest — ELMS-84 (LP-CI Free-Only Local-First CI Gates)
-# Builds on LP-elms78-cov85.manifest; adds executable Cucumber acceptance journeys, cumulative regression gate, osv-scanner, trivy + SBOM, and JaCoCo coverage badge
+# Builds on LP-elms77.manifest (origin/main @ 1c11b61); adds executable Cucumber acceptance journeys, dynamic 7-module cumulative regression gate, osv-scanner, trivy + SBOM, and JaCoCo coverage badge
 card: ELMS-84 (LP-CI)
-parent_manifest: regression/LP-elms78-cov85.manifest
+parent_manifest: regression/LP-elms77.manifest
 ci_gates: ci/security, ci/osv, ci/trivy, ci/build, ci/test, ci/cucumber, ci/coverage, ci/regression
 
 summary:
-  modules: 5
-  tests_total: 102
+  modules: 7
+  tests_total: 110
   failures: 0
   errors: 0
   skipped: 0
-  weighted_line_coverage: 2115/2279 (92.80%)
+  weighted_line_coverage: 2619/2833 (92.45%)
 
 modules:
   Gateway:
@@ -30,19 +30,19 @@ modules:
   Loan-Service:
     schema: loan_service
     flyway: db/migration/V1__init.sql
-    tests_total: 23
+    tests_total: 24
     failures: 0
     errors: 0
     skipped: 0
-    line_coverage: 313/347 (90.20%)
+    line_coverage: 331/364 (90.93%)
   Loan-Payment-Service:
     schema: loan_payment
     flyway: db/migration/V1__init.sql
-    tests_total: 27
+    tests_total: 29
     failures: 0
     errors: 0
     skipped: 0
-    line_coverage: 481/502 (95.82%)
+    line_coverage: 484/506 (95.65%)
   General-Transaction-Services:
     schema: general_tx
     flyway: db/migration/V1__init.sql
@@ -51,6 +51,22 @@ modules:
     errors: 0
     skipped: 0
     line_coverage: 186/200 (93.00%)
+  Current-Account-Service:
+    schema: current_account
+    flyway: db/migration/V1__init.sql
+    tests_total: 3
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 273/305 (89.51%)
+  Payment-Execution-Service:
+    schema: payment_execution
+    flyway: db/migration/V1__init.sql
+    tests_total: 2
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 210/228 (92.11%)
 
 test_cases:
   - Gateway:com.alico.gateway.GatewayApplicationTests.contextLoads()
@@ -117,6 +133,7 @@ test_cases:
   - Loan-Service:com.alico.loanservice.kafka.LoanServiceKafkaIntegrationTest.testEmbeddedKafkaBroker_sendMessageAndConsume()
   - Loan-Service:com.alico.loanservice.kafka.LoanUpdateDltIntegrationTest.processesValidLoanUpdateOnceWithJpaPersistenceAndRoutesPoisonPillToDlt()
   - Loan-Service:com.alico.loanservice.kafka.LoanUpdateListenerTest.rethrowsProcessingFailureForErrorHandlerAndDltInsteadOfSwallowing()
+  - Loan-Service:com.alico.loanservice.outbox.OutboxPublisherTest.supportsSkipLockedAndDebeziumModesCleanly()
   - Loan-Service:com.alico.loanservice.service.LoanServiceTest.updateLoanValidatesMissingVersionConflictAndPublishesKafka()
   - Loan-Service:com.alico.loanservice.service.LoanServiceTest.createLoanPersistsAgreementExecutionAndOutboxAndRejectsDuplicates()
   - Loan-Service:com.alico.loanservice.service.LoanServiceTest.fetchLoanDetailsDeleteLoanAndResponseDtoConstructor()
@@ -140,6 +157,8 @@ test_cases:
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms74RepoBaselineTest.evaluationLicenseMustExistAndRestrictToEvaluationOnlyAllRightsReserved()
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms75Java25BaselineTest.allModulesMustExposeUnfilteredJacocoLineReportsAndBaselineManifest()
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms75Java25BaselineTest.allModulesAndCiMustTargetJava25LtsNever21Or26()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms77BianBoundariesContractTest.currentAccountAndPaymentExecutionServicesMustExistWithDedicatedSchemasJava25AndNoXa()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms77BianBoundariesContractTest.existingLoanAndPaymentServicesMustFollowSpringTransactionAndOutboxRules()
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms78PostgresFlywayContractTest.allJpaServicesMustUsePostgresFlywayTestcontainersWithDedicatedSchemaAndZeroH2()
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.executableCucumberAcceptanceSuiteAndCiScriptsMustExistWithoutStubs()
   - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms84CiGatesContractTest.readmeAndCoverageBadgeMustExistAndShowMeasuredCoverage()
@@ -155,3 +174,8 @@ test_cases:
   - General-Transaction-Services:com.alico.generaltransactionservices.pubsub.EventConsumerTest.consumerSubscribesToAlignedLoanAndPaymentTopicsAndRejectsMalformedPayloads()
   - General-Transaction-Services:com.solace.payment.domain.service.SolaceTokenDomainTest.tokenValueObjectsAndRehydrationValidateInvariants()
   - General-Transaction-Services:com.solace.payment.domain.service.SolaceTokenDomainTest.tokenLifecycleCreateValidatePermissionRevokeAndExpiryWork()
+  - Current-Account-Service:com.alico.currentaccount.CurrentAccountConcurrencyTest.concurrentDistinctDebitsAndIdenticalIdempotencyRacePreserveExactBalance()
+  - Current-Account-Service:com.alico.currentaccount.CurrentAccountReferencePatternTest.httpEndpointsErrorMappingsLexicographicTransferAndOutboxRelayModesWork()
+  - Current-Account-Service:com.alico.currentaccount.CurrentAccountReferencePatternTest.referenceDebitIdempotentReplayMismatchReversalAndRequiresNewAudit()
+  - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.temporalSagaCommitsEachControlRecordStateSeparatelyAndCompensatesFailures()
+  - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.httpControllerRestDomainPortsAndOutboxRelayWork()

@@ -1,3 +1,4 @@
+@elms-84 @CAP-CI @p0
 Feature: Loan Payment Arrangement and Repayment Acceptance Journeys
 
   Scenario: Create an arrangement and submit a timely payment

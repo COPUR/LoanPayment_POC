@@ -8,19 +8,20 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
-MODULES = (
-    "Gateway",
-    "Bank-Wide-Services",
-    "Loan-Service",
-    "Loan-Payment-Service",
-    "General-Transaction-Services",
-)
+def discover_modules(repo: pathlib.Path) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            d.name
+            for d in repo.iterdir()
+            if d.is_dir() and d.name != "loan-management-system" and (d / "build.gradle").is_file()
+        )
+    )
 
 
 def measure_jacoco(repo: pathlib.Path, minimum: float) -> tuple[float, list[tuple[str, int, int, float]]]:
     rows: list[tuple[str, int, int, float]] = []
     tot_cov = tot_miss = 0
-    for module in MODULES:
+    for module in discover_modules(repo):
         xml_path = repo / module / "build" / "reports" / "jacoco" / "test" / "jacocoTestReport.xml"
         if not xml_path.is_file():
             raise FileNotFoundError(f"Missing JaCoCo XML: {xml_path}")

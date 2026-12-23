@@ -91,7 +91,9 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          for dir in Gateway/ Bank-Wide-Services/ Loan-Service/ Loan-Payment-Service/ General-Transaction-Services/; do
+          for dir in */; do
+            [ -f "${dir}build.gradle" ] || continue
+            case "$dir" in loan-management-system/) continue ;; esac
             (cd "$dir" && ./gradlew --no-daemon bootJar -x test)
           done
           python3 scripts/ci/cve_gate.py osv --out build/reports/osv-report.json
@@ -128,7 +130,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for dir in Gateway/ Bank-Wide-Services/ Loan-Service/ Loan-Payment-Service/ General-Transaction-Services/; do
+          shopt -s nullglob
+          for dir in */; do
+            [ -f "${dir}build.gradle" ] || continue
+            case "$dir" in loan-management-system/) continue ;; esac
             (cd "$dir" && ./gradlew --no-daemon bootJar -x test)
           done
           python3 scripts/ci/cve_gate.py trivy --out build/reports/trivy-report.json
@@ -239,7 +244,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for dir in Gateway/ Bank-Wide-Services/ Loan-Service/ Loan-Payment-Service/ General-Transaction-Services/; do
+          shopt -s nullglob
+          for dir in */; do
+            [ -f "${dir}build.gradle" ] || continue
+            case "$dir" in loan-management-system/) continue ;; esac
             (cd "$dir" && ./gradlew --no-daemon test)
           done
           python3 scripts/ci/verify_regression_manifests.py --manifest regression/LP-elms84.manifest

@@ -7,19 +7,20 @@ import pathlib
 import sys
 import xml.etree.ElementTree as ET
 
-MODULES = (
-    "Gateway",
-    "Bank-Wide-Services",
-    "Loan-Service",
-    "Loan-Payment-Service",
-    "General-Transaction-Services",
-)
+def discover_modules(repo: pathlib.Path) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            d.name
+            for d in repo.iterdir()
+            if d.is_dir() and d.name != "loan-management-system" and (d / "build.gradle").is_file()
+        )
+    )
 
 
 def parse_junit_results(repo: pathlib.Path) -> tuple[dict[str, dict], set[str]]:
     per_module: dict[str, dict] = {}
     executed_cases: set[str] = set()
-    for module in MODULES:
+    for module in discover_modules(repo):
         results_dir = repo / module / "build" / "test-results" / "test"
         xml_files = sorted(results_dir.glob("TEST-*.xml")) if results_dir.is_dir() else []
         tests = failures = errors = skipped = 0
@@ -115,6 +116,7 @@ def main() -> int:
         repo / "regression" / "LP-baseline.manifest",
         repo / "regression" / "LP-elms78.manifest",
         repo / "regression" / "LP-elms78-cov85.manifest",
+        repo / "regression" / "LP-elms77.manifest",
         repo / args.manifest,
     ]
     for path in manifest_chain:

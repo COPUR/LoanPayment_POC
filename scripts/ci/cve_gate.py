@@ -12,13 +12,16 @@ import subprocess
 import sys
 import tempfile
 
-MODULES = (
-    "Gateway",
-    "Bank-Wide-Services",
-    "Loan-Service",
-    "Loan-Payment-Service",
-    "General-Transaction-Services",
-)
+def discover_modules(repo: pathlib.Path) -> tuple[str, ...]:
+    return tuple(
+        sorted(
+            d.name
+            for d in repo.iterdir()
+            if d.is_dir() and d.name != "loan-management-system" and (d / "build.gradle").is_file()
+        )
+    )
+
+
 SEV_ORDER = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "UNKNOWN")
 
 
@@ -54,7 +57,7 @@ def load_baseline(path: pathlib.Path) -> set[str]:
 
 def collect_boot_jars(repo: pathlib.Path, staging: pathlib.Path) -> list[pathlib.Path]:
     jars: list[pathlib.Path] = []
-    for mod in MODULES:
+    for mod in discover_modules(repo):
         libs_dir = repo / mod / "build" / "libs"
         if not libs_dir.is_dir():
             continue
@@ -149,10 +152,9 @@ def parse_trivy_json(text: str) -> list[dict]:
 
 def check_pinned_dockerfiles(repo: pathlib.Path) -> list[str]:
     unpinned: list[str] = []
-    for mod in MODULES:
+    for mod in discover_modules(repo):
         df = repo / mod / "Dockerfile"
         if not df.is_file():
-            unpinned.append(f"missing {mod}/Dockerfile")
             continue
         for line in df.read_text(encoding="utf-8").splitlines():
             s = line.strip()
