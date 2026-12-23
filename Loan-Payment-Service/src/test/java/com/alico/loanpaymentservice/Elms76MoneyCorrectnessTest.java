@@ -24,6 +24,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -127,7 +129,7 @@ class Elms76MoneyCorrectnessTest extends AbstractPostgresTest {
 
         // Initial authenticated call with Idempotency-Key
         mockMvc.perform(post("/api/v1/payment/loan/submit-payment")
-                        .with(jwt())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")))
                         .header("Idempotency-Key", "idem-key-001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -135,7 +137,7 @@ class Elms76MoneyCorrectnessTest extends AbstractPostgresTest {
 
         // Identical replay -> 200 without creating a second tx
         mockMvc.perform(post("/api/v1/payment/loan/submit-payment")
-                        .with(jwt())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")))
                         .header("Idempotency-Key", "idem-key-001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
@@ -148,7 +150,7 @@ class Elms76MoneyCorrectnessTest extends AbstractPostgresTest {
 
         // Mismatched amount -> 409 Conflict
         mockMvc.perform(post("/api/v1/payment/loan/submit-payment")
-                        .with(jwt())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")))
                         .header("Idempotency-Key", "idem-key-001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"arrangementUUID\":\"arr-idem-1\",\"payAmount\":300.00,\"paymentDate\":\"2026-12-23T10:00:00\"}"))
@@ -156,7 +158,7 @@ class Elms76MoneyCorrectnessTest extends AbstractPostgresTest {
 
         // Mismatched currency/account -> 409 Conflict
         mockMvc.perform(post("/api/v1/payment/loan/submit-payment")
-                        .with(jwt())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")))
                         .header("Idempotency-Key", "idem-key-001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"arrangementUUID\":\"arr-idem-1\",\"payAmount\":250.00,\"accountId\":\"ACCT-99\",\"currency\":\"EUR\",\"paymentDate\":\"2026-12-23T10:00:00\"}"))
@@ -164,7 +166,7 @@ class Elms76MoneyCorrectnessTest extends AbstractPostgresTest {
 
         // Mismatched paymentDate -> 409 Conflict
         mockMvc.perform(post("/api/v1/payment/loan/submit-payment")
-                        .with(jwt())
+                        .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")))
                         .header("Idempotency-Key", "idem-key-001")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"arrangementUUID\":\"arr-idem-1\",\"payAmount\":250.00,\"paymentDate\":\"2027-01-15T10:00:00\"}"))

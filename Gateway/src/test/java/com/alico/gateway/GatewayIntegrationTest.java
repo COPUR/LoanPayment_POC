@@ -16,7 +16,6 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.core.ReactiveValueOperations;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
@@ -27,9 +26,7 @@ import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
@@ -39,10 +36,12 @@ import static org.mockito.Mockito.*;
 class GatewayIntegrationTest {
 
     private static HttpServer downstreamServer;
+    private static RsaJwksTestHelper jwksHelper;
     private static volatile String lastDownstreamPath;
 
     @BeforeAll
-    static void startDownstreamStub() throws IOException {
+    static void startDownstreamStub() throws Exception {
+        jwksHelper = new RsaJwksTestHelper();
         downstreamServer = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         downstreamServer.createContext("/", exchange -> {
             lastDownstreamPath = exchange.getRequestURI().getPath();
@@ -62,6 +61,9 @@ class GatewayIntegrationTest {
         if (downstreamServer != null) {
             downstreamServer.stop(0);
         }
+        if (jwksHelper != null) {
+            jwksHelper.close();
+        }
     }
 
     @DynamicPropertySource
@@ -70,13 +72,12 @@ class GatewayIntegrationTest {
                 () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
         registry.add("services.payment.url",
                 () -> "http://127.0.0.1:" + downstreamServer.getAddress().getPort());
+        registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", jwksHelper::jwkSetUri);
+        registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", jwksHelper::issuerUri);
     }
 
     @Autowired
     private WebTestClient webTestClient;
-
-    @Autowired
-    private JwtTokenService tokenService;
 
     @MockBean
     private KafkaProducer<String, String> mockKafkaProducer;
@@ -90,22 +91,10 @@ class GatewayIntegrationTest {
     @MockBean(name = "reactiveRedisObjectTemplate")
     private ReactiveRedisTemplate<String, Object> reactiveRedisObjectTemplate;
 
-    private final Map<String, JwtTokenService.TokenRecord> store = new ConcurrentHashMap<>();
-
     @BeforeEach
     @SuppressWarnings("unchecked")
     void setup() {
         Mockito.reset(mockKafkaProducer);
-        store.clear();
-
-        ValueOperations<String, JwtTokenService.TokenRecord> valueOps = mock(ValueOperations.class);
-        when(redisTemplate.opsForValue()).thenReturn(valueOps);
-        when(valueOps.get(anyString())).thenAnswer(inv -> store.get(inv.<String>getArgument(0)));
-        doAnswer(inv -> {
-            store.put(inv.getArgument(0), inv.getArgument(1));
-            return null;
-        }).when(valueOps).set(anyString(), any(JwtTokenService.TokenRecord.class));
-        when(redisTemplate.expire(anyString(), anyLong(), any(TimeUnit.class))).thenReturn(true);
 
         ReactiveValueOperations<String, Long> reactiveLongOps = mock(ReactiveValueOperations.class);
         when(reactiveLongRedisTemplate.opsForValue()).thenReturn(reactiveLongOps);
@@ -121,30 +110,54 @@ class GatewayIntegrationTest {
     }
 
     @Test
-    void testAuthorizedRequest() {
-        String sub = "testUser";
-        String[] roles = { "customer" };
-        String token = tokenService.getOrCreateToken(sub, roles);
+    void testAuthorizedRequest() throws Exception {
+        String customerToken = jwksHelper.signToken("demo-customer", List.of("CUSTOMER"));
+        String officerToken = jwksHelper.signToken("demo-officer", List.of("LOAN_OFFICER"));
+        String adminToken = jwksHelper.signToken("demo-admin", List.of("ADMIN"));
 
         webTestClient.get().uri("/loan/123")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", "Bearer " + customerToken)
                 .exchange()
                 .expectStatus().isOk();
 
         webTestClient.get().uri("/api/v1/loan/123")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", "Bearer " + customerToken)
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.path").isEqualTo("/api/v1/loan/123");
 
         webTestClient.get().uri("/api/v1/payment/loan/arrangement/arr-1")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", "Bearer " + customerToken)
                 .exchange()
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.path").isEqualTo("/api/v1/payment/loan/arrangement/arr-1");
 
+        // CUSTOMER calling ADMIN threshold update -> 403 Forbidden
+        webTestClient.post().uri("/api/v1/loan-payment/thresholds")
+                .header("Authorization", "Bearer " + customerToken)
+                .exchange()
+                .expectStatus().isForbidden();
+
+        // CUSTOMER calling LOAN_OFFICER loan creation -> 403 Forbidden
+        webTestClient.post().uri("/api/v1/loan")
+                .header("Authorization", "Bearer " + customerToken)
+                .exchange()
+                .expectStatus().isForbidden();
+
+        // LOAN_OFFICER calling loan creation -> allowed (200 from stub)
+        webTestClient.post().uri("/api/v1/loan")
+                .header("Authorization", "Bearer " + officerToken)
+                .exchange()
+                .expectStatus().isOk();
+
+        // ADMIN calling threshold update -> allowed (200 from stub)
+        webTestClient.post().uri("/api/v1/loan-payment/thresholds")
+                .header("Authorization", "Bearer " + adminToken)
+                .exchange()
+                .expectStatus().isOk();
+
         webTestClient.post().uri("/fallback/payment/test")
-                .header("Authorization", "Bearer " + token)
+                .header("Authorization", "Bearer " + customerToken)
                 .exchange()
                 .expectStatus().isEqualTo(503);
 

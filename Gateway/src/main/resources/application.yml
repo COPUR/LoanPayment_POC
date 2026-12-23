@@ -43,11 +43,18 @@ kafka:
   audit:
     topic: ${KAFKA_AUDIT_TOPIC:gateway-audit}
 
-# Security configuration
+# Security configuration (OAuth 2.1 Keycloak JWKS)
+spring.security:
+  oauth2:
+    resourceserver:
+      jwt:
+        issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
+        jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/loanpayment/protocol/openid-connect/certs}
+
 security:
   jwt:
-    secret: ${JWT_SECRET:REPLACE_WITH_STRONG_SECRET_GENERATED_AT_DEPLOY_TIME}
-    issuer: ${JWT_ISSUER:ApiGateway}
+    secret: ${JWT_SECRET:dev-only-unused-placeholder-key-at-least-32-chars}
+    issuer: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
     validity-hours: 24
     default-quota: 100
 

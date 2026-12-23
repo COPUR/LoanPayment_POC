@@ -19,6 +19,12 @@ spring:
     default-schema: general_tx
     schemas: general_tx
     create-schemas: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/loanpayment/protocol/openid-connect/certs}
   kafka:
     bootstrap-servers: localhost:9092
     consumer:

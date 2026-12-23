@@ -41,26 +41,15 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       topic: log.loan-operations
 
-  ldap:
-    urls: ldap://localhost:8389/
-    base: dc=springframework,dc=org
-    username: cn=admin,dc=springframework,dc=org
-    password: admin-password
-    security:
-      ldap:
-        dn-pattern: uid={0},ou=people
-        authorities:
-          group-search-base: ou=groups
-          group-search-filter: member={0}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/loanpayment/protocol/openid-connect/certs}
 
 server:
   port: ${SERVER_PORT:8082}
-
-security:
-  jwt:
-    secret: ${JWT_SECRET:dev-only-loan-service-placeholder-secret}
-    issuer-uri: http://localhost:8090/auth/realms/myRealm
-    expiration-minutes: 1440
 
 logging:
   level:

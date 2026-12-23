@@ -24,8 +24,10 @@ repositories {
 }
 
 dependencies {
-    // Core Spring Boot (REST endpoints, actuator)
+    // Core Spring Boot (REST endpoints, actuator, security)
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
     // Data JPA for storing events/transactions in DB
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     // PostgreSQL + Flyway (12-factor X dev/prod parity)

@@ -45,8 +45,10 @@ public class GatewayFilterConfiguration {
                                         .setFallbackUri("forward:/fallback/loan")))
                         .uri(loanServiceUrl))
                 
-                // Payment Service (preserve full /api/v1/payment path for downstream LoanPaymentsController)
-                .route("payment-service", r -> r.path("/api/v1/payment", "/api/v1/payment/**", "/payment", "/payment/**")
+                // Payment Service (preserve full /api/v1/payment and /api/v1/loan-payment paths)
+                .route("payment-service", r -> r.path(
+                                "/api/v1/payment", "/api/v1/payment/**", "/payment", "/payment/**",
+                                "/api/v1/loan-payment", "/api/v1/loan-payment/**", "/loan-payment", "/loan-payment/**")
                         .filters(f -> f
                                 .circuitBreaker(c -> c
                                         .setName("paymentServiceCircuitBreaker")
@@ -54,7 +56,7 @@ public class GatewayFilterConfiguration {
                         .uri(paymentServiceUrl))
                 
                 // Bank-Wide Services
-                .route("bankwide-services", r -> r.path("/auth/**", "/user/**", "/device/**")
+                .route("bankwide-services", r -> r.path("/auth/**", "/authorization/**", "/user/**", "/device/**")
                         .filters(f -> f
                                 .circuitBreaker(c -> c
                                         .setName("bankWideServicesCircuitBreaker")

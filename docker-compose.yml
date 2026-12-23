@@ -17,6 +17,29 @@ services:
     networks:
       - banknet
 
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.1.0@sha256:c0675d484530e65446f38b28ea2e7854915c33afb0de5356899794410caf03be
+    container_name: keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_HOSTNAME_STRICT: "false"
+    ports:
+      - "8091:8080"
+    volumes:
+      - ./deploy/keycloak/realm-loanpayment.json:/opt/keycloak/data/import/realm-loanpayment.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    mem_limit: 768m
+    networks:
+      - banknet
+
   zookeeper:
     image: confluentinc/cp-zookeeper:latest
     container_name: zookeeper
@@ -52,6 +75,8 @@ services:
       - "8080:8080"
     environment:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
     networks:
       - banknet
 
@@ -71,6 +96,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
       DB_USERNAME: ${POSTGRES_USER:-loanpayment}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
     networks:
       - banknet
 
@@ -89,6 +116,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
       DB_USERNAME: ${POSTGRES_USER:-loanpayment}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
     networks:
       - banknet
 
@@ -108,6 +137,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
       DB_USERNAME: ${POSTGRES_USER:-loanpayment}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
     networks:
       - banknet
 
@@ -126,6 +157,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
       DB_USERNAME: ${POSTGRES_USER:-loanpayment}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
       LP_OUTBOX_MODE: ${LP_OUTBOX_MODE:-skip-locked}
     networks:
       - banknet
