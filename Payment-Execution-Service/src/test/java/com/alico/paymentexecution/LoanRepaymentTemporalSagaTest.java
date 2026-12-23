@@ -30,6 +30,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.OutputStream;
@@ -44,6 +45,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -75,6 +77,16 @@ class LoanRepaymentTemporalSagaTest extends AbstractPostgresTest {
         outboxRepo.deleteAll();
         controlRepo.deleteAll();
         reset(currentAccountPort, consumerLoanPort);
+    }
+
+    @Test
+    void anonymousCallsToPaymentExecutionEndpointsMustBeDeniedWith401() throws Exception {
+        mockMvc.perform(get("/api/v1/payment-executions/REF-ANY"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/payment-executions")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactionReference\":\"ANON-1\",\"loanAgreementUuid\":\"L1\",\"arrangementUuid\":\"A1\",\"accountId\":\"AC1\",\"amount\":10.00,\"currency\":\"USD\"}"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -151,21 +163,32 @@ class LoanRepaymentTemporalSagaTest extends AbstractPostgresTest {
 
     @Test
     void httpControllerRestDomainPortsAndOutboxRelayWork() throws Exception {
+        var customerJwt = jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"));
+        var invalidRoleJwt = jwt().authorities(new SimpleGrantedAuthority("ROLE_GUEST"));
+
         mockMvc.perform(post("/api/v1/payment-executions")
+                        .with(invalidRoleJwt)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"transactionReference\":\"HTTP-PE-FORBID\",\"loanAgreementUuid\":\"L1\",\"arrangementUuid\":\"A1\",\"accountId\":\"AC1\",\"amount\":200.00,\"currency\":\"USD\"}"))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/payment-executions")
+                        .with(customerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"transactionReference\":\"HTTP-PE-1\",\"loanAgreementUuid\":\"L1\",\"arrangementUuid\":\"A1\",\"accountId\":\"AC1\",\"amount\":200.00,\"currency\":\"USD\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("SETTLED"));
 
-        mockMvc.perform(get("/api/v1/payment-executions/HTTP-PE-1"))
+        mockMvc.perform(get("/api/v1/payment-executions/HTTP-PE-1").with(customerJwt))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("SETTLED"));
 
-        mockMvc.perform(get("/api/v1/payment-executions/UNKNOWN"))
+        mockMvc.perform(get("/api/v1/payment-executions/UNKNOWN").with(customerJwt))
                 .andExpect(status().isNotFound());
 
         // Mismatched idempotency payload on same transactionReference -> 409 Conflict
         mockMvc.perform(post("/api/v1/payment-executions")
+                        .with(customerJwt)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"transactionReference\":\"HTTP-PE-1\",\"loanAgreementUuid\":\"L1\",\"arrangementUuid\":\"A1\",\"accountId\":\"AC1\",\"amount\":250.00,\"currency\":\"USD\"}"))
                 .andExpect(status().isConflict());

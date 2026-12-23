@@ -4,4 +4,6 @@ WORKDIR /app
 COPY build/libs/general-transaction-service-1.0.0.jar app.jar
 
 EXPOSE 8090
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup && chown appuser:appgroup /app/app.jar
+USER appuser
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

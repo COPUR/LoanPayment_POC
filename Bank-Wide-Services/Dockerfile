@@ -5,4 +5,6 @@ WORKDIR /app
 COPY build/libs/bankwide-services-1.0.0.jar app.jar
 
 EXPOSE 8081
+RUN addgroup -S appgroup && adduser -S appuser -G appgroup && chown appuser:appgroup /app/app.jar
+USER appuser
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

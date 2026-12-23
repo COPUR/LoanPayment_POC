@@ -62,7 +62,11 @@ public class GatewaySecurityConfig {
                                 "/api/v1/loan-payment/thresholds/**", "/loan-payment/thresholds/**")
                         .hasAnyRole("CUSTOMER", "LOAN_OFFICER", "ADMIN")
                         .pathMatchers("/api/v1/payment/**", "/payment/**")
-                        .hasAnyRole("CUSTOMER", "LOAN_OFFICER", "ADMIN")
+                        .hasAnyRole("CUSTOMER", "LOAN_OFFICER", "COLLECTIONS", "ADMIN")
+                        .pathMatchers(HttpMethod.POST, "/api/v1/accounts")
+                        .hasAnyRole("LOAN_OFFICER", "ADMIN")
+                        .pathMatchers("/api/v1/accounts/**", "/api/v1/payment-executions/**")
+                        .hasAnyRole("CUSTOMER", "LOAN_OFFICER", "COLLECTIONS", "ADMIN")
                         .anyExchange().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2

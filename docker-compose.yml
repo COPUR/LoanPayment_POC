@@ -77,6 +77,8 @@ services:
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
       KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
+      CURRENT_ACCOUNT_SERVICE_URL: http://current-account-service:8084
+      PAYMENT_EXECUTION_SERVICE_URL: http://payment-execution-service:8085
     networks:
       - banknet
 
@@ -179,6 +181,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-loanpayment}
       DB_USERNAME: ${POSTGRES_USER:-loanpayment}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-loanpayment}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
       LP_OUTBOX_MODE: ${LP_OUTBOX_MODE:-skip-locked}
     networks:
       - banknet
@@ -202,6 +206,8 @@ services:
       CURRENT_ACCOUNT_SERVICE_URL: http://current-account-service:8084
       LOAN_SERVICE_URL: http://loan-service:8082
       TEMPORAL_NAMESPACE: fam-lend.enhanced-loan-management
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://keycloak:8080/realms/loanpayment}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://keycloak:8080/realms/loanpayment/protocol/openid-connect/certs}
       LP_OUTBOX_MODE: ${LP_OUTBOX_MODE:-skip-locked}
     networks:
       - banknet

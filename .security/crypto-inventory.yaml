@@ -1,0 +1,83 @@
+schema: crypto-inventory/v1
+repo: COPUR/LoanPayment_POC
+kaneo_project: ELMS
+owner: LEND
+stack: java-spring
+tls_termination: gateway
+policy_note: "ADR-018 target state: public/partner ingress terminates TLS 1.3 + hybrid PQC (X25519MLKEM768) at an OpenSSL 3.5+ edge gateway; Java 25 services stay plain HTTP inside private docker/mesh network. Tracked under ELMS-80."
+endpoints:
+  - id: gateway-ingress
+    host: gateway
+    port: 8080
+    exposure: local-dev
+    class: gateway
+    tls: plain-http-local
+    role: ingress
+    terminator: nginx-openssl35-target
+    kaneo: ELMS-80
+    note: "Public/partner target-state ingress terminates hybrid-PQC TLS at OpenSSL 3.5+ gateway per ADR-018."
+  - id: keycloak-idp
+    host: keycloak
+    port: 8091
+    exposure: internal
+    class: login
+    tls: plain-http-local
+    role: outbound-dependency
+    terminator: nginx-openssl35-target
+    kaneo: ELMS-79
+    note: "OAuth 2.1 RS256 JWKS identity provider for all 7 microservices."
+  - id: bankwide-services
+    host: bankwide-services
+    port: 8081
+    exposure: internal
+    class: admin
+    tls: plain-http-local
+    role: internal
+    terminator: gateway-private-network
+    kaneo: ELMS-80
+  - id: loan-service
+    host: loan-service
+    port: 8082
+    exposure: internal
+    class: api
+    tls: plain-http-local
+    role: internal
+    terminator: gateway-private-network
+    kaneo: ELMS-80
+  - id: loan-payment-service
+    host: loan-payment-service
+    port: 8083
+    exposure: internal
+    class: payment
+    tls: plain-http-local
+    role: internal
+    terminator: gateway-private-network
+    kaneo: ELMS-80
+  - id: current-account-service
+    host: current-account-service
+    port: 8084
+    exposure: internal
+    class: payment
+    tls: plain-http-local
+    role: internal
+    terminator: gateway-private-network
+    kaneo: ELMS-80
+  - id: payment-execution-service
+    host: payment-execution-service
+    port: 8085
+    exposure: internal
+    class: payment
+    tls: plain-http-local
+    role: internal
+    terminator: gateway-private-network
+    kaneo: ELMS-80
+  - id: general-transaction-services
+    host: general-transaction-services
+    port: 8090
+    exposure: internal
+    class: other
+    tls: plain-http-local
+    role: internal
+    terminator: gateway-private-network
+    kaneo: ELMS-80
+exemptions: []

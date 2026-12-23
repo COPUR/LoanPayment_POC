@@ -35,3 +35,12 @@ Feature: Loan Payment Arrangement and Repayment Acceptance Journeys
     Given an unauthenticated client
     When the client attempts to submit an unauthenticated payment of 100.00 on arrangement "arr-bdd-unauth"
     Then the HTTP response status is 401
+
+  @elms-80 @CAP-SEC @p0
+  Scenario: Customer role cannot mutate admin threshold while Admin role succeeds
+    Given an authenticated customer token for arrangement flow
+    When the client attempts to create threshold "BDD_MAX_LIMIT" with value "50000" for product "DEFAULT_PRODUCT"
+    Then the HTTP response status is 403
+    Given an authenticated admin token
+    When the client attempts to create threshold "BDD_MAX_LIMIT" with value "50000" for product "DEFAULT_PRODUCT"
+    Then the HTTP response status is 201

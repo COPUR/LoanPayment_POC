@@ -45,7 +45,7 @@ public class LoanPaymentSteps {
     @Autowired
     private OutboxEventRepository outboxRepo;
 
-    private boolean authenticated;
+    private String roleAuthority;
     private int lastStatus;
     private JsonNode lastJson;
     private String firstTransactionId;
@@ -56,7 +56,7 @@ public class LoanPaymentSteps {
         outboxRepo.deleteAll();
         txRepo.deleteAll();
         arrangementRepo.deleteAll();
-        authenticated = false;
+        roleAuthority = null;
         lastStatus = 0;
         lastJson = null;
         firstTransactionId = null;
@@ -65,12 +65,17 @@ public class LoanPaymentSteps {
 
     @Given("an authenticated customer token for arrangement flow")
     public void authenticatedCustomerToken() {
-        this.authenticated = true;
+        this.roleAuthority = "ROLE_CUSTOMER";
+    }
+
+    @Given("an authenticated admin token")
+    public void authenticatedAdminToken() {
+        this.roleAuthority = "ROLE_ADMIN";
     }
 
     @Given("an unauthenticated client")
     public void unauthenticatedClient() {
-        this.authenticated = false;
+        this.roleAuthority = null;
     }
 
     @And("an existing arrangement {string} for loan {string} with totalAmount {bigdecimal} due in {int} days")
@@ -159,6 +164,17 @@ public class LoanPaymentSteps {
         assertEquals(firstTransactionId, lastJson.get("transactionId").asText());
     }
 
+    @When("the client attempts to create threshold {string} with value {string} for product {string}")
+    public void createThreshold(String key, String value, String productCode) throws Exception {
+        java.util.Map<String, Object> body = java.util.Map.of(
+            "thresholdKey", key,
+            "productCode", productCode,
+            "thresholdValue", value,
+            "description", "BDD threshold check"
+        );
+        executePost("/api/v1/loan-payment/thresholds", body, null);
+    }
+
     private void executePost(String uri, Object payload, String idempotencyKey) throws Exception {
         MockHttpServletRequestBuilder request = post(uri)
             .contentType(MediaType.APPLICATION_JSON)
@@ -166,8 +182,8 @@ public class LoanPaymentSteps {
         if (idempotencyKey != null) {
             request.header("Idempotency-Key", idempotencyKey);
         }
-        if (authenticated) {
-            request.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")));
+        if (roleAuthority != null) {
+            request.with(jwt().authorities(new SimpleGrantedAuthority(roleAuthority)));
         }
         MvcResult result = mockMvc.perform(request).andReturn();
         this.lastStatus = result.getResponse().getStatus();
