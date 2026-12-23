@@ -97,7 +97,8 @@ class LoanServiceTest {
 
         LoanResponseDto updated = loanService.updateLoan("agr-2", update);
         assertEquals(BigDecimal.valueOf(12000), updated.getLoanAgreementDto().getLoanAmount());
-        verify(kafkaTemplate, times(2)).send(anyString(), anyString());
+        verify(outboxRepo, times(2)).save(any(OutboxLoanEvent.class));
+        verifyNoInteractions(kafkaTemplate);
     }
 
     @Test

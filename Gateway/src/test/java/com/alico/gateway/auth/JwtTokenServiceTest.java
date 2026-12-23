@@ -74,8 +74,9 @@ class JwtTokenServiceTest {
     @Test
     void testInvalidToken() {
         String validToken = jwtTokenService.getOrCreateToken("user1", new String[]{"customer"});
-        String invalidToken = validToken.substring(0, validToken.length() - 1)
-                + (validToken.endsWith("A") ? "B" : "A");
+        int sigStart = validToken.lastIndexOf('.') + 1;
+        char flipped = validToken.charAt(sigStart) == 'A' ? 'B' : 'A';
+        String invalidToken = validToken.substring(0, sigStart) + flipped + validToken.substring(sigStart + 1);
         assertFalse(jwtTokenService.validateToken(invalidToken));
         assertThrows(JwtException.class, () -> jwtTokenService.getSub(invalidToken));
     }
