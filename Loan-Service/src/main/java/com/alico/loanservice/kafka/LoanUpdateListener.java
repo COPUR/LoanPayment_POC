@@ -27,6 +27,9 @@ public class LoanUpdateListener {
 
         try {
             updateProcessor.processLoanUpdateEvent(eventJson);
+        } catch (RuntimeException e) {
+            log.error("Failed to process loan-update event for key={}. Payload={}", key, eventJson, e);
+            throw e;
         } catch (Exception e) {
             log.error("Failed to process loan-update event for key={}. Payload={}", key, eventJson, e);
             throw new IllegalStateException("Failed to process loan-update event for key=" + key, e);

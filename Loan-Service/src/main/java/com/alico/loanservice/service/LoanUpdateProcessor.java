@@ -45,11 +45,14 @@ public class LoanUpdateProcessor {
     public void processLoanUpdateEvent(String eventJson) throws Exception {
         LoanUpdateEventPayload payload = objectMapper.readValue(eventJson, LoanUpdateEventPayload.class);
 
+        if (payload.txId() == null) {
+            throw new IllegalArgumentException("txId must not be null for loan update event");
+        }
         if (payload.paidAmount() == null || payload.paidAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("paidAmount must be > 0 for loan update event txId=" + payload.txId());
         }
 
-        if (payload.txId() != null && isAlreadyProcessed(payload.txId())) {
+        if (isAlreadyProcessed(payload.txId())) {
             log.info("Skipping duplicate loan-update event for txId={}, loanAgreementUUID={}",
                     payload.txId(), payload.loanAgreementUUID());
             return;

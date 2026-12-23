@@ -38,3 +38,11 @@ CREATE TABLE loan_redistribution (
                                      details TEXT,
                                      FOREIGN KEY (loan_agreement_id) REFERENCES loan_agreement(id)
 );
+
+CREATE TABLE processed_loan_payment_events (
+                                               id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                               tx_id BIGINT NOT NULL UNIQUE,
+                                               loan_agreement_uuid VARCHAR(100),
+                                               applied_amount DECIMAL(10,2),
+                                               processed_at TIMESTAMP
+);

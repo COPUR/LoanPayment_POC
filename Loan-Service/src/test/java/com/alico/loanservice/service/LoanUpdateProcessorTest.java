@@ -37,9 +37,11 @@ class LoanUpdateProcessorTest {
         processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"txId\":43,\"arrangementUUID\":\"arr-1\",\"paidAmount\":5000}");
         assertEquals(0, BigDecimal.ZERO.compareTo(existing.getLoanAmount()));
 
-        // Missing or zero paidAmount is rejected
+        // Missing/zero paidAmount or null txId is rejected
         assertThrows(IllegalArgumentException.class,
                 () -> processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"txId\":44,\"arrangementUUID\":\"arr-1\"}"));
+        assertThrows(IllegalArgumentException.class,
+                () -> processor.processLoanUpdateEvent("{\"loanAgreementUUID\":\"agr-10\",\"arrangementUUID\":\"arr-1\",\"paidAmount\":100}"));
 
         when(repo.findByAgreementUUID("missing")).thenReturn(Optional.empty());
         assertThrows(IllegalStateException.class,

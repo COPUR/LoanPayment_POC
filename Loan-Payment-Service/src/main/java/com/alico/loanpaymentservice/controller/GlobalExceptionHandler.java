@@ -1,5 +1,6 @@
 package com.alico.loanpaymentservice.controller;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,11 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
         @ExceptionHandler(DuplicateKeyException.class)
         public ResponseEntity<String> handleDuplicateKey(DuplicateKeyException e) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body("Duplicate key: " + e.getMessage());
+        }
+
+        @ExceptionHandler(DataIntegrityViolationException.class)
+        public ResponseEntity<String> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Conflict: " + e.getMostSpecificCause().getMessage());
         }
       
     }

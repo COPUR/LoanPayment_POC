@@ -24,6 +24,7 @@ public class LoanPaymentArrangement {
     private BigDecimal totalAmount;
     private BigDecimal remainingAmount;
     private BigDecimal paidAmount;
+    @Column(name = "unapplied_suspense", nullable = false)
     private BigDecimal unappliedSuspense = BigDecimal.ZERO;
     private Integer installmentSize;
 

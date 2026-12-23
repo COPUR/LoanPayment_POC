@@ -143,6 +143,11 @@ class GatewayIntegrationTest {
                 .expectStatus().isOk()
                 .expectBody().jsonPath("$.path").isEqualTo("/api/v1/payment/loan/arrangement/arr-1");
 
+        webTestClient.post().uri("/fallback/payment/test")
+                .header("Authorization", "Bearer " + token)
+                .exchange()
+                .expectStatus().isEqualTo(503);
+
         Mockito.verify(mockKafkaProducer, Mockito.atLeastOnce())
                 .send(Mockito.any(ProducerRecord.class), any());
     }

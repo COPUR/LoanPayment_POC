@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.Objects;
 import java.util.Optional;
@@ -153,6 +154,12 @@ public class LoanPaymentService {
      */
     @Transactional
     public SubmitPaymentResponseDto submitPayment(SubmitPaymentRequestDto dto) {
+        if (dto.getArrangementUUID() == null || dto.getArrangementUUID().isBlank()) {
+            throw new IllegalArgumentException("arrangementUUID must not be null or blank");
+        }
+        if (dto.getPayAmount() == null || dto.getPayAmount().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new IllegalArgumentException("payAmount must be > 0");
+        }
         String normalizedKey = normalizeIdempotencyKey(dto.getIdempotencyKey());
         String normalizedAccount = (dto.getAccountId() != null && !dto.getAccountId().isBlank())
                 ? dto.getAccountId().trim()
@@ -161,7 +168,12 @@ public class LoanPaymentService {
                 ? dto.getCurrency().trim().toUpperCase()
                 : "USD";
         String fingerprint = normalizedKey != null
-                ? computeRequestFingerprint(dto.getArrangementUUID(), dto.getPayAmount(), normalizedAccount, normalizedCurrency)
+                ? computeRequestFingerprint(
+                        dto.getArrangementUUID(),
+                        dto.getPayAmount(),
+                        normalizedAccount,
+                        normalizedCurrency,
+                        dto.getPaymentDate())
                 : null;
 
         if (normalizedKey != null) {
@@ -257,9 +269,9 @@ public class LoanPaymentService {
         arrangement.setPaidAmount(existingPaid.add(appliedToBalance).setScale(2, RoundingMode.HALF_UP));
         arrangement.setRemainingAmount(allocatableRemaining.subtract(appliedToBalance).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
         BigDecimal existingSuspense = arrangement.getUnappliedSuspense() != null
-                ? arrangement.getUnappliedSuspense()
+                ? arrangement.getUnappliedSuspense().max(BigDecimal.ZERO)
                 : BigDecimal.ZERO;
-        arrangement.setUnappliedSuspense(existingSuspense.add(excessToSuspense).setScale(2, RoundingMode.HALF_UP));
+        arrangement.setUnappliedSuspense(existingSuspense.add(excessToSuspense).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP));
         arrangementRepo.save(arrangement);
         return new AllocationResult(appliedToBalance, excessToSuspense);
     }
@@ -304,16 +316,18 @@ public class LoanPaymentService {
         outboxRepo.save(generalEvent);
 
         BigDecimal loanReductionAmount = tx.getAppliedAmount() != null ? tx.getAppliedAmount() : tx.getFinalPaidAmount();
-        OutboxEvent loanUpdateEvent = new OutboxEvent();
-        loanUpdateEvent.setAggregateType("LOAN_UPDATE");
-        loanUpdateEvent.setAggregateId(arrangement.getLoanAgreementUUID());
-        loanUpdateEvent.setEventType("PAYMENT_POSTED");
-        loanUpdateEvent.setPayloadJson(toJson(new LoanUpdateEventPayload(
-                arrangement.getLoanAgreementUUID(),
-                tx.getId(),
-                arrangement.getArrangementUUID(),
-                loanReductionAmount)));
-        outboxRepo.save(loanUpdateEvent);
+        if (loanReductionAmount != null && loanReductionAmount.compareTo(BigDecimal.ZERO) > 0) {
+            OutboxEvent loanUpdateEvent = new OutboxEvent();
+            loanUpdateEvent.setAggregateType("LOAN_UPDATE");
+            loanUpdateEvent.setAggregateId(arrangement.getLoanAgreementUUID());
+            loanUpdateEvent.setEventType("PAYMENT_POSTED");
+            loanUpdateEvent.setPayloadJson(toJson(new LoanUpdateEventPayload(
+                    arrangement.getLoanAgreementUUID(),
+                    tx.getId(),
+                    arrangement.getArrangementUUID(),
+                    loanReductionAmount)));
+            outboxRepo.save(loanUpdateEvent);
+        }
     }
 
     private SubmitPaymentResponseDto buildSubmitPaymentResponseDto(LoanPaymentTx tx, LoanPaymentArrangement arrangement, BigDecimal finalPaid, BigDecimal discount, BigDecimal penalty, LocalDateTime paymentDate) {
@@ -339,15 +353,24 @@ public class LoanPaymentService {
         return (key == null || key.isBlank()) ? null : key.trim();
     }
 
-    private String computeRequestFingerprint(String arrangementUUID, BigDecimal payAmount, String accountId, String currency) {
+    private String computeRequestFingerprint(
+            String arrangementUUID,
+            BigDecimal payAmount,
+            String accountId,
+            String currency,
+            LocalDateTime paymentDate) {
         String normalizedAmount = payAmount != null
                 ? payAmount.setScale(2, RoundingMode.HALF_UP).toPlainString()
                 : "0.00";
+        String normalizedDate = paymentDate != null
+                ? paymentDate.truncatedTo(ChronoUnit.SECONDS).toString()
+                : "";
         String canonical = String.join("|",
                 String.valueOf(arrangementUUID),
                 normalizedAmount,
                 accountId,
-                currency);
+                currency,
+                normalizedDate);
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);

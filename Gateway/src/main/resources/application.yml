@@ -36,32 +36,6 @@ spring:
               - DELETE
             allowedHeaders: "*"
             maxAge: 3600
-      routes:
-        # Loan Service routes (preserve full /api/v1/loan path)
-        - id: loan-service-v1
-          uri: ${services.loan.url}
-          predicates:
-            - Path=/api/v1/loan,/api/v1/loan/**
-          filters:
-            - name: RequestRateLimiter
-              args:
-                redis-rate-limiter.replenishRate: 10
-                redis-rate-limiter.burstCapacity: 20
-            - name: CircuitBreaker
-              args:
-                name: loanServiceCircuitBreaker
-                fallbackUri: forward:/fallback/loan-service
-
-        # Payment Service (preserve full /api/v1/payment path)
-        - id: payment-service
-          uri: ${services.payment.url}
-          predicates:
-            - Path=/api/v1/payment,/api/v1/payment/**,/payment,/payment/**
-          filters:
-            - name: CircuitBreaker
-              args:
-                name: paymentServiceCircuitBreaker
-                fallbackUri: forward:/fallback/payment-service
 
 # Kafka configuration
 kafka:
@@ -114,9 +88,9 @@ resilience4j:
 # Service URLs
 services:
   bankwide:
-    url: ${BANKWIDE_SERVICE_URL:http://bank-wide-services:8085}
+    url: ${BANKWIDE_SERVICE_URL:http://bankwide-services:8081}
   loan:
-    url: ${LOAN_SERVICE_URL:http://loan-service:8081}
+    url: ${LOAN_SERVICE_URL:http://loan-service:8082}
   payment:
     url: ${PAYMENT_SERVICE_URL:http://loan-payment-service:8083}
 
