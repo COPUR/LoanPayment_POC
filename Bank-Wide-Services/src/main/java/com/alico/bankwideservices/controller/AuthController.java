@@ -33,7 +33,7 @@ public class AuthController {
     public AuthController(
             AuthenticationManagementService authService,
             TokenManagementService tokenService,
-            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:http://localhost:8091/realms/loanpayment}") String issuerUri) {
+            @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri:}") String issuerUri) {
         this.authService = authService;
         this.tokenService = tokenService;
         this.issuerUri = issuerUri;

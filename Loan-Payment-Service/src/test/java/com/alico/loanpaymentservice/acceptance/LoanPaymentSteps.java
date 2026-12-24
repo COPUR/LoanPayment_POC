@@ -14,17 +14,32 @@ import io.cucumber.java.en.Given;
 import io.cucumber.java.en.Then;
 import io.cucumber.java.en.When;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.YamlPropertiesFactoryBean;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.env.PropertiesPropertySource;
+import org.springframework.core.env.PropertySourcesPropertyResolver;
+import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -175,5 +190,92 @@ public class LoanPaymentSteps {
         this.lastJson = (body != null && !body.isBlank() && body.trim().startsWith("{"))
             ? objectMapper.readTree(body)
             : null;
+    }
+
+    private Properties loadedGatewayProps;
+    private Properties loadedLoanPaymentProps;
+    private MutablePropertySources envPropertySources;
+    private PropertySourcesPropertyResolver envStrictResolver;
+
+    @Given("no secrets in committed files")
+    public void verifyNoSecretsInCommittedFiles() throws IOException {
+        Path root = locateRepoRoot();
+        String compose = Files.readString(root.resolve("docker-compose.yml"));
+        assertFalse(compose.contains("${POSTGRES_PASSWORD:-loanpayment}"), "docker-compose.yml must not default POSTGRES_PASSWORD");
+        assertTrue(compose.contains("${POSTGRES_PASSWORD:?"), "docker-compose.yml must fail fast on missing POSTGRES_PASSWORD");
+        String lpsYml = Files.readString(root.resolve("Loan-Payment-Service/src/main/resources/application.yml"));
+        assertFalse(lpsYml.contains("${DB_PASSWORD:loanpayment}"), "application.yml must not embed DB_PASSWORD default");
+        String gwYml = Files.readString(root.resolve("Gateway/src/main/resources/application.yml"));
+        assertFalse(gwYml.contains("dev-only-unused-placeholder"), "Gateway application.yml must not embed JWT fallback");
+
+        YamlPropertiesFactoryBean lpsYaml = new YamlPropertiesFactoryBean();
+        lpsYaml.setResources(new FileSystemResource(root.resolve("Loan-Payment-Service/src/main/resources/application.yml")));
+        this.loadedLoanPaymentProps = lpsYaml.getObject();
+        assertNotNull(this.loadedLoanPaymentProps);
+
+        YamlPropertiesFactoryBean gwYaml = new YamlPropertiesFactoryBean();
+        gwYaml.setResources(new FileSystemResource(root.resolve("Gateway/src/main/resources/application.yml")));
+        this.loadedGatewayProps = gwYaml.getObject();
+        assertNotNull(this.loadedGatewayProps);
+    }
+
+    @When("the services start with env vars for DB, broker, IdP and keys")
+    public void startWithEnvVarsForBackingServices() {
+        this.envPropertySources = new MutablePropertySources();
+        this.envPropertySources.addLast(new PropertiesPropertySource("lps", loadedLoanPaymentProps));
+        this.envPropertySources.addLast(new PropertiesPropertySource("gw", loadedGatewayProps));
+        this.envPropertySources.addFirst(new MapPropertySource("runtime-env", Map.of(
+                "DB_URL", "jdbc:postgresql://env-pg:5432/loanpayment",
+                "DB_USERNAME", "env_user",
+                "DB_PASSWORD", "env-runtime-db-pass",
+                "SPRING_KAFKA_BOOTSTRAP_SERVERS", "env-kafka:9092",
+                "KAFKA_SERVERS", "env-kafka:9092",
+                "KEYCLOAK_ISSUER_URI", "https://idp.example.internal/realms/loanpayment",
+                "KEYCLOAK_JWK_SET_URI", "https://idp.example.internal/realms/loanpayment/protocol/openid-connect/certs",
+                "JWT_SECRET", "env-runtime-jwt-signing-key-32-chars",
+                "REDIS_HOST", "env-redis",
+                "REDIS_PORT", "6379"
+        )));
+        this.envStrictResolver = new PropertySourcesPropertyResolver(this.envPropertySources);
+        this.envStrictResolver.setIgnoreUnresolvableNestedPlaceholders(false);
+    }
+
+    @Then("they connect using only those values and fail fast if a required secret is missing")
+    public void verifyEnvBindingAndFailFastOnMissingSecret() {
+        assertEquals("jdbc:postgresql://env-pg:5432/loanpayment",
+                envStrictResolver.getRequiredProperty("spring.datasource.url"));
+        assertEquals("env-runtime-db-pass",
+                envStrictResolver.getRequiredProperty("spring.datasource.password"));
+        assertEquals("env-kafka:9092",
+                envStrictResolver.getRequiredProperty("spring.kafka.bootstrap-servers"));
+        assertEquals("https://idp.example.internal/realms/loanpayment/protocol/openid-connect/certs",
+                envStrictResolver.getRequiredProperty("spring.security.oauth2.resourceserver.jwt.jwk-set-uri"));
+        assertEquals("env-runtime-jwt-signing-key-32-chars",
+                envStrictResolver.getRequiredProperty("security.jwt.secret"));
+        assertEquals("env-redis",
+                envStrictResolver.getRequiredProperty("spring.data.redis.host"));
+
+        MutablePropertySources missingSecretSources = new MutablePropertySources();
+        missingSecretSources.addLast(new PropertiesPropertySource("lps", loadedLoanPaymentProps));
+        missingSecretSources.addLast(new PropertiesPropertySource("gw", loadedGatewayProps));
+        PropertySourcesPropertyResolver missingResolver = new PropertySourcesPropertyResolver(missingSecretSources);
+        missingResolver.setIgnoreUnresolvableNestedPlaceholders(false);
+
+        IllegalArgumentException dbMissing = assertThrows(IllegalArgumentException.class,
+                () -> missingResolver.getRequiredProperty("spring.datasource.password"));
+        assertTrue(dbMissing.getMessage().contains("DB_PASSWORD"));
+        IllegalArgumentException jwtMissing = assertThrows(IllegalArgumentException.class,
+                () -> missingResolver.getRequiredProperty("security.jwt.secret"));
+        assertTrue(jwtMissing.getMessage().contains("JWT_SECRET"));
+    }
+
+    private static Path locateRepoRoot() {
+        for (Path candidate : List.of(Path.of("."), Path.of(".."), Path.of("../.."))) {
+            Path resolved = candidate.toAbsolutePath().normalize();
+            if (Files.exists(resolved.resolve("ReadMe.md"))) {
+                return resolved;
+            }
+        }
+        throw new IllegalStateException("Repository root not found");
     }
 }

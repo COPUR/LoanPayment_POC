@@ -1,15 +1,15 @@
 server:
-    port: 8083
+    port: ${SERVER_PORT:8083}
 
 
 spring:
   application:
        name: LoanPaymentService
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    url: ${DB_URL:}
     driverClassName: org.postgresql.Driver
-    username: ${DB_USERNAME:loanpayment}
-    password: ${DB_PASSWORD:loanpayment}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -27,19 +27,16 @@ spring:
   #
   ## Show SQL statements in the console/log
   #spring.jpa.show-sql=true
-  data:
-    mongodb:
-      uri: mongodb://localhost:27017/loanPaymentsNoSql?retryWrites=true
-
+  # PostgreSQL + Flyway own persistence (MongoDB removed per ELMS-78 / 12-Factor IV)
   security:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
-          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/loanpayment/protocol/openid-connect/certs}
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
 
   kafka:
-    bootstrap-servers: localhost:9092
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:${KAFKA_BOOTSTRAP_SERVERS:}}
 
 logging:
   level:
@@ -54,7 +51,7 @@ management:
       type: w3c
   zipkin:
     tracing:
-      endpoint: http://zipkin:9411/api/v2/spans
+      endpoint: ${ZIPKIN_URL:}
   endpoints:
     web:
       exposure:

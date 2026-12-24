@@ -18,7 +18,7 @@ public class JWTAuthServiceClient {
 
     private final WebClient webClient;
 
-    public JWTAuthServiceClient(@Value("${bankwidecommonservices.auth.url:http://bank-wide-services:8085}") String authBaseUrl) {
+    public JWTAuthServiceClient(@Value("${bankwidecommonservices.auth.url:}") String authBaseUrl) {
         // e.g. authBaseUrl = "http://auth-service:8081"
         this.webClient = WebClient.builder()
                 .baseUrl(authBaseUrl)

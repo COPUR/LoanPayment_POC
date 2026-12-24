@@ -54,15 +54,16 @@ class Elms78PostgresFlywayContractTest {
 
         String compose = Files.readString(root.resolve("docker-compose.yml"));
         assertThat(compose)
-                .as("docker-compose.yml must define digest-pinned PostgreSQL backing service with valid :- interpolation")
+                .as("docker-compose.yml must define digest-pinned PostgreSQL backing service with fail-fast secret binding")
                 .contains("postgres:")
                 .contains("@sha256:")
                 .contains("${POSTGRES_DB:-")
                 .contains("${POSTGRES_USER:-")
-                .contains("${POSTGRES_PASSWORD:-")
+                .contains("${POSTGRES_PASSWORD:?")
                 .doesNotContain("${POSTGRES_DB:loanpayment}")
                 .doesNotContain("${POSTGRES_USER:loanpayment}")
-                .doesNotContain("${POSTGRES_PASSWORD:loanpayment}");
+                .doesNotContain("${POSTGRES_PASSWORD:loanpayment}")
+                .doesNotContain("${POSTGRES_PASSWORD:-loanpayment}");
 
         String workflow = Files.readString(root.resolve(".github/workflows/required-gates.yml"));
         assertThat(workflow)

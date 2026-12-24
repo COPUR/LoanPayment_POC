@@ -35,3 +35,9 @@ Feature: Loan Payment Arrangement and Repayment Acceptance Journeys
     Given an unauthenticated client
     When the client attempts to submit an unauthenticated payment of 100.00 on arrangement "arr-bdd-unauth"
     Then the HTTP response status is 401
+
+  @elms-81 @CAP-12F-CFG @p0 @12f
+  Scenario: Config comes from the environment
+    Given no secrets in committed files
+    When the services start with env vars for DB, broker, IdP and keys
+    Then they connect using only those values and fail fast if a required secret is missing

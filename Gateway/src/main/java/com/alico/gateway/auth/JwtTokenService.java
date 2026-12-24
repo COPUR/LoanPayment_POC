@@ -9,6 +9,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -36,7 +37,10 @@ public class JwtTokenService {
             @Value("${security.jwt.default-quota:100}") int defaultQuota,
             @Value("${security.jwt.issuer:BankAPI}") String issuer) {
         this.redisTemplate = redisTemplate;
-        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes());
+        if (secret == null || secret.isBlank()) {
+            throw new IllegalStateException("Required secret security.jwt.secret (JWT_SECRET) is missing or blank");
+        }
+        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.tokenValidityHours = tokenValidityHours;
         this.defaultQuota = defaultQuota;
         this.issuer = issuer;

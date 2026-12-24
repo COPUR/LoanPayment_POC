@@ -80,4 +80,16 @@ class JwtTokenServiceTest {
         assertFalse(jwtTokenService.validateToken(invalidToken));
         assertThrows(JwtException.class, () -> jwtTokenService.getSub(invalidToken));
     }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void failsFastWhenRequiredJwtSecretIsMissingOrBlank() {
+        RedisTemplate<String, JwtTokenService.TokenRecord> redisTemplate = mock(RedisTemplate.class);
+        assertThrows(IllegalStateException.class,
+                () -> new JwtTokenService(redisTemplate, "", 24, 100, "BankAPI"));
+        assertThrows(IllegalStateException.class,
+                () -> new JwtTokenService(redisTemplate, "   ", 24, 100, "BankAPI"));
+        assertThrows(IllegalStateException.class,
+                () -> new JwtTokenService(redisTemplate, null, 24, 100, "BankAPI"));
+    }
 }

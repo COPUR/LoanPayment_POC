@@ -5,10 +5,10 @@ spring:
   application:
     name: CurrentAccountService
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/loanpayment}
+    url: ${DB_URL:}
     driverClassName: org.postgresql.Driver
-    username: ${DB_USERNAME:loanpayment}
-    password: ${DB_PASSWORD:loanpayment}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: validate
@@ -22,7 +22,7 @@ spring:
     schemas: current_account
     create-schemas: true
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:${KAFKA_BOOTSTRAP_SERVERS:}}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer

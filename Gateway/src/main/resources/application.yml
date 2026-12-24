@@ -1,6 +1,6 @@
 # Server configuration
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   compression:
     enabled: true
   http2:
@@ -14,7 +14,7 @@ spring:
   # Redis configuration
   data:
     redis:
-      host: ${REDIS_HOST:localhost}
+      host: ${REDIS_HOST:}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
       timeout: 5000  # Increased timeout
@@ -28,7 +28,7 @@ spring:
           '[/**]':
             allowedOrigins:
               - "https://*.alico.com"
-              - "${ALLOWED_ORIGINS:http://localhost:3000}"
+              - "${ALLOWED_ORIGINS:}"
             allowedMethods:
               - GET
               - POST
@@ -39,7 +39,7 @@ spring:
 
 # Kafka configuration
 kafka:
-  bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+  bootstrap-servers: ${KAFKA_SERVERS:${SPRING_KAFKA_BOOTSTRAP_SERVERS:}}
   audit:
     topic: ${KAFKA_AUDIT_TOPIC:gateway-audit}
 
@@ -48,13 +48,13 @@ spring.security:
   oauth2:
     resourceserver:
       jwt:
-        issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
-        jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8091/realms/loanpayment/protocol/openid-connect/certs}
+        issuer-uri: ${KEYCLOAK_ISSUER_URI:}
+        jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:}
 
 security:
   jwt:
-    secret: ${JWT_SECRET:dev-only-unused-placeholder-key-at-least-32-chars}
-    issuer: ${KEYCLOAK_ISSUER_URI:http://localhost:8091/realms/loanpayment}
+    secret: ${JWT_SECRET}
+    issuer: ${KEYCLOAK_ISSUER_URI:}
     validity-hours: 24
     default-quota: 100
 
@@ -95,11 +95,11 @@ resilience4j:
 # Service URLs
 services:
   bankwide:
-    url: ${BANKWIDE_SERVICE_URL:http://bankwide-services:8081}
+    url: ${BANKWIDE_SERVICE_URL:}
   loan:
-    url: ${LOAN_SERVICE_URL:http://loan-service:8082}
+    url: ${LOAN_SERVICE_URL:}
   payment:
-    url: ${PAYMENT_SERVICE_URL:http://loan-payment-service:8083}
+    url: ${PAYMENT_SERVICE_URL:}
 
 # Management endpoints
 management:
@@ -117,7 +117,7 @@ management:
       type: w3c
   zipkin:
     tracing:
-      endpoint: ${ZIPKIN_URL:http://zipkin:9411/api/v2/spans}
+      endpoint: ${ZIPKIN_URL:}
   metrics:
     distribution:
       percentiles-histogram:
