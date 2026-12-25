@@ -179,3 +179,8 @@ test_cases:
   - Current-Account-Service:com.alico.currentaccount.CurrentAccountReferencePatternTest.referenceDebitIdempotentReplayMismatchReversalAndRequiresNewAudit()
   - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.temporalSagaCommitsEachControlRecordStateSeparatelyAndCompensatesFailures()
   - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.httpControllerRestDomainPortsAndOutboxRelayWork()
+  - Gateway:com.alico.gateway.governance.Elms112FixAreaDLockedTest.loanServiceMustNotUseWildcardTrustedPackages()
+  - Gateway:com.alico.gateway.governance.Elms112FixAreaDLockedTest.gatewayCorsMustNotUseWildcardHeadersOrWildcardOrigin()
+  - Gateway:com.alico.gateway.governance.Elms112FixAreaDLockedTest.jwtTokenServiceMustEnforceAudienceAndIssuerOnValidation()
+  - Gateway:com.alico.gateway.governance.Elms112FixAreaDLockedTest.gherkinFeatureExists()
+  # features: docs/features/lend/adm/12_loanpayment_poc_gp_fix_d_jpa_bian.feature, docs/features/lend/adm/20_loanpayment_poc_manifest_history_clean.feature
