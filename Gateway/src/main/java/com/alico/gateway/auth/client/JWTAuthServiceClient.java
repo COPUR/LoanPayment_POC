@@ -1,11 +1,17 @@
 package com.alico.gateway.auth.client;
 
+import io.netty.channel.ChannelOption;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import reactor.core.publisher.Mono;
+import reactor.netty.http.client.HttpClient;
+
+import java.time.Duration;
 
 /**
  * A client that talks to the "AuthController"
@@ -18,10 +24,21 @@ public class JWTAuthServiceClient {
 
     private final WebClient webClient;
 
-    public JWTAuthServiceClient(@Value("${bankwidecommonservices.auth.url:}") String authBaseUrl) {
-        // e.g. authBaseUrl = "http://auth-service:8081"
+    public JWTAuthServiceClient(String authBaseUrl) {
+        this(authBaseUrl, 3000, 5000);
+    }
+
+    @Autowired
+    public JWTAuthServiceClient(
+            @Value("${bankwidecommonservices.auth.url:}") String authBaseUrl,
+            @Value("${gateway.http.connect-timeout-ms:3000}") int connectTimeoutMs,
+            @Value("${gateway.http.read-timeout-ms:5000}") int readTimeoutMs) {
+        HttpClient httpClient = HttpClient.create()
+                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, connectTimeoutMs)
+                .responseTimeout(Duration.ofMillis(readTimeoutMs));
         this.webClient = WebClient.builder()
                 .baseUrl(authBaseUrl)
+                .clientConnector(new ReactorClientHttpConnector(httpClient))
                 .build();
     }
 
