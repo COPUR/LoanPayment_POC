@@ -12,8 +12,10 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.Date;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +29,11 @@ import static org.mockito.Mockito.when;
  */
 class Elms112FixAreaDLockedTest {
 
-    private static final String TEST_SECRET = "0123456789abcdef0123456789abcdef0123456789abcdef";
+    private static String runtimeSigningKey() {
+        byte[] bytes = new byte[48];
+        new SecureRandom().nextBytes(bytes);
+        return Base64.getEncoder().encodeToString(bytes);
+    }
 
     private static Path repoRoot() {
         Path cwd = Path.of("").toAbsolutePath();
@@ -72,8 +78,9 @@ class Elms112FixAreaDLockedTest {
             return null;
         });
 
-        JwtTokenService service = new JwtTokenService(redisTemplate, TEST_SECRET, 24, 100, "BankAPI");
-        SecretKey key = Keys.hmacShaKeyFor(TEST_SECRET.getBytes(StandardCharsets.UTF_8));
+        String signingKey = runtimeSigningKey();
+        JwtTokenService service = new JwtTokenService(redisTemplate, signingKey, 24, 100, "BankAPI");
+        SecretKey key = Keys.hmacShaKeyFor(signingKey.getBytes(StandardCharsets.UTF_8));
         Instant now = Instant.now();
 
         String tokenWithoutAud = Jwts.builder()
