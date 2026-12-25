@@ -34,7 +34,7 @@ spring:
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       properties:
-        spring.json.trusted.packages: "*"
+        spring.json.trusted.packages: "com.alico.loanservice.*,com.alico.loanpaymentservice.*"
       topic: pr.loan-operations
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer

@@ -4,6 +4,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
@@ -29,13 +30,25 @@ public class JwtTokenService {
     private final int tokenValidityHours;
     private final int defaultQuota;
     private final String issuer;
+    private final String audience;
 
+    public JwtTokenService(
+            RedisTemplate<String, TokenRecord> redisTemplate,
+            String secret,
+            int tokenValidityHours,
+            int defaultQuota,
+            String issuer) {
+        this(redisTemplate, secret, tokenValidityHours, defaultQuota, issuer, "loan-payment-api");
+    }
+
+    @Autowired
     public JwtTokenService(
             RedisTemplate<String, TokenRecord> redisTemplate,
             @Value("${security.jwt.secret}") String secret,
             @Value("${security.jwt.validity-hours:24}") int tokenValidityHours,
             @Value("${security.jwt.default-quota:100}") int defaultQuota,
-            @Value("${security.jwt.issuer:BankAPI}") String issuer) {
+            @Value("${security.jwt.issuer:BankAPI}") String issuer,
+            @Value("${security.jwt.audience:loan-payment-api}") String audience) {
         this.redisTemplate = redisTemplate;
         if (secret == null || secret.isBlank()) {
             throw new IllegalStateException("Required secret security.jwt.secret (JWT_SECRET) is missing or blank");
@@ -44,6 +57,7 @@ public class JwtTokenService {
         this.tokenValidityHours = tokenValidityHours;
         this.defaultQuota = defaultQuota;
         this.issuer = issuer;
+        this.audience = audience;
     }
 
     /**
@@ -81,6 +95,7 @@ public class JwtTokenService {
                 .setId(tokenId)
                 .setSubject(sub)
                 .setIssuer(issuer)
+                .setAudience(audience)
                 .claim("roles", roles)
                 .claim("client_id", clientId)
                 .claim("quota", defaultQuota)
@@ -168,6 +183,8 @@ public class JwtTokenService {
     private Claims parseToken(String token) {
         return Jwts.parserBuilder()
                 .setSigningKey(secretKey)
+                .requireIssuer(issuer)
+                .requireAudience(audience)
                 .build()
                 .parseClaimsJws(token)
                 .getBody();
