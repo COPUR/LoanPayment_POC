@@ -1,7 +1,7 @@
 package com.alico.generaltransactionservices.pubsub;
 
 import com.alico.generaltransactionservices.repository.EventRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.annotation.KafkaListener;
 

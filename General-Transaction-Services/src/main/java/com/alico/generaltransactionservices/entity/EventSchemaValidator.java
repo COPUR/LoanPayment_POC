@@ -1,18 +1,17 @@
 package com.alico.generaltransactionservices.entity;
 
 import com.alico.generaltransactionservices.model.EventSchema;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.networknt.schema.JsonSchema;
-import com.networknt.schema.JsonSchemaFactory;
-import com.networknt.schema.SpecVersion;
-import com.networknt.schema.ValidationMessage;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import com.networknt.schema.Error;
+import com.networknt.schema.Schema;
+import com.networknt.schema.SchemaRegistry;
+import com.networknt.schema.SpecificationVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.util.Set;
+import java.util.List;
 import java.util.stream.Collectors;
 
 /**
@@ -49,28 +48,28 @@ public class EventSchemaValidator {
             
             // Parse the event JSON
             JsonNode eventNode = objectMapper.readTree(eventJson);
-            
-            // Create JSON schema validator
-            JsonSchemaFactory factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V7);
-            JsonSchema schema = factory.getSchema(eventSchema.getSchemaJson());
-            
+
+            // Create JSON schema validator (networknt json-schema-validator 3.x)
+            SchemaRegistry registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7);
+            Schema schema = registry.getSchema(eventSchema.getSchemaJson());
+
             // Validate
-            Set<ValidationMessage> validationMessages = schema.validate(eventNode);
-            
+            List<Error> validationMessages = schema.validate(eventNode);
+
             if (!validationMessages.isEmpty()) {
                 // Schema validation failed
                 String errors = validationMessages.stream()
-                        .map(ValidationMessage::getMessage)
+                        .map(Error::getMessage)
                         .collect(Collectors.joining(", "));
-                
+
                 log.warn("Event schema validation failed for type {}: {}", eventType, errors);
                 return ValidationResult.error(errors);
             }
-            
+
             // Validation passed
             return ValidationResult.success();
-            
-        } catch (IOException e) {
+
+        } catch (tools.jackson.core.JacksonException e) {
             log.error("Error parsing event JSON for type: {}", eventType, e);
             return ValidationResult.error("Error parsing event JSON: " + e.getMessage());
         } catch (Exception e) {

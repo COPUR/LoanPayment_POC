@@ -2,7 +2,7 @@ package com.alico.gateway.auth.filter;
 
 import com.alico.gateway.auth.service.AuditLogService;
 import com.alico.gateway.auth.service.TokenQuotaService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.core.Ordered;

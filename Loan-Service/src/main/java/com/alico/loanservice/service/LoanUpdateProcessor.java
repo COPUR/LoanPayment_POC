@@ -4,7 +4,7 @@ import com.alico.loanservice.entity.LoanAgreement;
 import com.alico.loanservice.entity.ProcessedLoanPaymentEvent;
 import com.alico.loanservice.repository.LoanAgreementRepository;
 import com.alico.loanservice.repository.ProcessedLoanPaymentEventRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

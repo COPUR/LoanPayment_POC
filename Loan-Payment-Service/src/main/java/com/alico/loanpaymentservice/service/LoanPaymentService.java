@@ -9,7 +9,7 @@ import com.alico.loanpaymentservice.outbox.events.OutboxEvent;
 import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentArrangementRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentTxRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.kafka.core.KafkaTemplate;

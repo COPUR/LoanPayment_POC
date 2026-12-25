@@ -4,7 +4,7 @@ import com.alico.gateway.auth.controller.FallbackController;
 import com.alico.gateway.auth.filter.QuotaExceededInterceptor;
 import com.alico.gateway.auth.service.AuditLogService;
 import com.alico.gateway.auth.service.TokenQuotaService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.http.HttpStatus;

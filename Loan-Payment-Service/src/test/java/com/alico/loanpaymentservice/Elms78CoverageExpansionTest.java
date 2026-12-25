@@ -12,7 +12,7 @@ import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanpaymentservice.security.SecurityConfig;
 import com.alico.loanpaymentservice.service.LoanPaymentService;
 import com.alico.loanpaymentservice.service.LoanPaymentThresholdService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;

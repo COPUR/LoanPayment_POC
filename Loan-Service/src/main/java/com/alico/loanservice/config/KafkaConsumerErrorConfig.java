@@ -1,6 +1,6 @@
 package com.alico.loanservice.config;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
+import tools.jackson.core.JacksonException;
 import org.apache.kafka.common.TopicPartition;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,7 +19,7 @@ public class KafkaConsumerErrorConfig {
                 kafkaTemplate,
                 (record, ex) -> new TopicPartition(record.topic() + ".DLT", record.partition()));
         DefaultErrorHandler errorHandler = new DefaultErrorHandler(recoverer, new FixedBackOff(100L, 2L));
-        errorHandler.addNotRetryableExceptions(IllegalArgumentException.class, JsonProcessingException.class);
+        errorHandler.addNotRetryableExceptions(IllegalArgumentException.class, JacksonException.class);
         return errorHandler;
     }
 }

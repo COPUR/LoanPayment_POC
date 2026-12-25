@@ -12,8 +12,8 @@ import org.springframework.data.redis.connection.lettuce.LettuceClientConfigurat
 import org.springframework.data.redis.connection.lettuce.LettuceConnectionFactory;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.data.redis.serializer.GenericJackson2JsonRedisSerializer;
-import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
+import org.springframework.data.redis.serializer.GenericJacksonJsonRedisSerializer;
+import org.springframework.data.redis.serializer.JacksonJsonRedisSerializer;
 import org.springframework.data.redis.serializer.RedisSerializationContext;
 import org.springframework.data.redis.serializer.StringRedisSerializer;
 
@@ -65,8 +65,8 @@ public class RedisConfiguration {
     public ReactiveRedisTemplate<String, TokenRecord> reactiveRedisTokenTemplate(
             ReactiveRedisConnectionFactory factory) {
         
-        Jackson2JsonRedisSerializer<TokenRecord> serializer = 
-                new Jackson2JsonRedisSerializer<>(TokenRecord.class);
+        JacksonJsonRedisSerializer<TokenRecord> serializer =
+                new JacksonJsonRedisSerializer<>(TokenRecord.class);
         
         RedisSerializationContext<String, TokenRecord> serializationContext =
                 RedisSerializationContext.<String, TokenRecord>newSerializationContext(new StringRedisSerializer())
@@ -87,10 +87,10 @@ public class RedisConfiguration {
         template.setConnectionFactory(factory);
         
         template.setKeySerializer(new StringRedisSerializer());
-        template.setValueSerializer(new GenericJackson2JsonRedisSerializer());
+        template.setValueSerializer(GenericJacksonJsonRedisSerializer.builder().build());
         
         template.setHashKeySerializer(new StringRedisSerializer());
-        template.setHashValueSerializer(new GenericJackson2JsonRedisSerializer());
+        template.setHashValueSerializer(GenericJacksonJsonRedisSerializer.builder().build());
         
         template.afterPropertiesSet();
         
@@ -106,7 +106,7 @@ public class RedisConfiguration {
         
         RedisSerializationContext<String, Object> serializationContext =
                 RedisSerializationContext.<String, Object>newSerializationContext(new StringRedisSerializer())
-                        .value(new GenericJackson2JsonRedisSerializer())
+                        .value(GenericJacksonJsonRedisSerializer.builder().build())
                         .build();
         
         return new ReactiveRedisTemplate<>(factory, serializationContext);
@@ -121,7 +121,7 @@ public class RedisConfiguration {
         
         RedisSerializationContext<String, Long> serializationContext =
                 RedisSerializationContext.<String, Long>newSerializationContext(new StringRedisSerializer())
-                        .value(new Jackson2JsonRedisSerializer<>(Long.class))
+                        .value(new JacksonJsonRedisSerializer<>(Long.class))
                         .build();
         
         return new ReactiveRedisTemplate<>(factory, serializationContext);
