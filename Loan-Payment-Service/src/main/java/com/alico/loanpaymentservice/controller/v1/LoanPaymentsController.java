@@ -120,7 +120,7 @@ public class LoanPaymentsController {
                     HttpStatus.BAD_REQUEST, "loanAgreementUUID must not be null or empty"
             );
         }
-        if (dto.getTotalAmount() == null || dto.getTotalAmount().doubleValue() < 0) {
+        if (dto.getTotalAmount() == null || dto.getTotalAmount().compareTo(BigDecimal.ZERO) < 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "totalAmount must be >= 0"
             );
@@ -145,7 +145,7 @@ public class LoanPaymentsController {
                     HttpStatus.BAD_REQUEST, "arrangementUUID must not be null or empty"
             );
         }
-        if (dto.getPayAmount() == null || dto.getPayAmount().doubleValue() <= 0) {
+        if (dto.getPayAmount() == null || dto.getPayAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "payAmount must be > 0"
             );
@@ -171,11 +171,11 @@ public class LoanPaymentsController {
         // Example threshold key:
         String maxTotalStr = thresholdService.getThresholdValue("MAX_LOANPAYMENT_TOTAL", "DEFAULT_PRODUCT");
         if (maxTotalStr != null) {
-            double maxTotal = Double.parseDouble(maxTotalStr);
-            if (dto.getTotalAmount().doubleValue() > maxTotal) {
+            BigDecimal maxTotal = new BigDecimal(maxTotalStr.trim());
+            if (dto.getTotalAmount().compareTo(maxTotal) > 0) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Requested totalAmount exceeds the maximum threshold: " + maxTotal
+                        "Requested totalAmount exceeds the maximum threshold: " + maxTotal.toPlainString()
                 );
             }
         }
@@ -192,11 +192,11 @@ public class LoanPaymentsController {
         // Example threshold key:
         String maxTotalStr = thresholdService.getThresholdValue("MAX_LOANPAYMENT_TOTAL", "DEFAULT_PRODUCT");
         if (maxTotalStr != null) {
-            double maxTotal = Double.parseDouble(maxTotalStr);
-            if (dto.getTotalAmount().doubleValue() > maxTotal) {
+            BigDecimal maxTotal = new BigDecimal(maxTotalStr.trim());
+            if (dto.getTotalAmount().compareTo(maxTotal) > 0) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "Requested totalAmount exceeds the maximum threshold: " + maxTotal
+                        "Requested totalAmount exceeds the maximum threshold: " + maxTotal.toPlainString()
                 );
             }
         }
@@ -214,11 +214,11 @@ public class LoanPaymentsController {
     private void checkPaymentBusinessRules(SubmitPaymentRequestDto dto) {
         String maxOneTimePay = thresholdService.getThresholdValue("MAX_ONE_TIME_PAY", "DEFAULT_PRODUCT");
         if (maxOneTimePay != null) {
-            double maxPay = Double.parseDouble(maxOneTimePay);
-            if (dto.getPayAmount().doubleValue() > maxPay) {
+            BigDecimal maxPay = new BigDecimal(maxOneTimePay.trim());
+            if (dto.getPayAmount().compareTo(maxPay) > 0) {
                 throw new ResponseStatusException(
                         HttpStatus.BAD_REQUEST,
-                        "payAmount exceeds the maximum allowed single payment: " + maxPay
+                        "payAmount exceeds the maximum allowed single payment: " + maxPay.toPlainString()
                 );
             }
         }

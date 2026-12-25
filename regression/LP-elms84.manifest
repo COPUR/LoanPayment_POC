@@ -179,3 +179,8 @@ test_cases:
   - Current-Account-Service:com.alico.currentaccount.CurrentAccountReferencePatternTest.referenceDebitIdempotentReplayMismatchReversalAndRequiresNewAudit()
   - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.temporalSagaCommitsEachControlRecordStateSeparatelyAndCompensatesFailures()
   - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.httpControllerRestDomainPortsAndOutboxRelayWork()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms110FixAreaBLockedTest.controllersMustNotUseDoubleForMonetaryThresholds()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms110FixAreaBLockedTest.unversionedControllerIsDeduplicatedByExtendingV1Controller()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms110FixAreaBLockedTest.exactBigDecimalThresholdRejectsOneCentAboveHighPrecisionLimit()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.governance.Elms110FixAreaBLockedTest.gherkinFeatureExists()
+  # feature: docs/features/lend/adm/10_loanpayment_poc_gp_fix_b_outbox_kafka.feature
