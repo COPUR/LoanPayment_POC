@@ -1,11 +1,14 @@
 package com.alico.paymentexecution.port;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.Map;
 
 @Component
@@ -14,11 +17,27 @@ public class RestDomainPorts implements CurrentAccountPort, ConsumerLoanPort {
     private final RestClient currentAccountClient;
     private final RestClient loanServiceClient;
 
+    public RestDomainPorts(String currentAccountUrl, String loanServiceUrl) {
+        this(currentAccountUrl, loanServiceUrl, 3000, 5000);
+    }
+
+    @Autowired
     public RestDomainPorts(
             @Value("${lp.services.current-account-url:}") String currentAccountUrl,
-            @Value("${lp.services.loan-service-url:}") String loanServiceUrl) {
-        this.currentAccountClient = RestClient.builder().baseUrl(currentAccountUrl).build();
-        this.loanServiceClient = RestClient.builder().baseUrl(loanServiceUrl).build();
+            @Value("${lp.services.loan-service-url:}") String loanServiceUrl,
+            @Value("${lp.http.connect-timeout-ms:3000}") int connectTimeoutMs,
+            @Value("${lp.http.read-timeout-ms:5000}") int readTimeoutMs) {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(Duration.ofMillis(connectTimeoutMs));
+        factory.setReadTimeout(Duration.ofMillis(readTimeoutMs));
+        this.currentAccountClient = RestClient.builder()
+                .baseUrl(currentAccountUrl)
+                .requestFactory(factory)
+                .build();
+        this.loanServiceClient = RestClient.builder()
+                .baseUrl(loanServiceUrl)
+                .requestFactory(factory)
+                .build();
     }
 
     @Override
