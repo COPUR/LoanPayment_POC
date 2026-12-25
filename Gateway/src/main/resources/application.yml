@@ -27,14 +27,20 @@ spring:
         corsConfigurations:
           '[/**]':
             allowedOrigins:
-              - "https://*.alico.com"
+              - "https://app.alico.com"
               - "${ALLOWED_ORIGINS:}"
             allowedMethods:
               - GET
               - POST
               - PUT
               - DELETE
-            allowedHeaders: "*"
+            allowedHeaders:
+              - Authorization
+              - Content-Type
+              - X-Request-Id
+              - Idempotency-Key
+              - If-Match
+              - X-Correlation-Id
             maxAge: 3600
 
 # Kafka configuration
