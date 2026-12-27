@@ -179,3 +179,8 @@ test_cases:
   - Current-Account-Service:com.alico.currentaccount.CurrentAccountReferencePatternTest.referenceDebitIdempotentReplayMismatchReversalAndRequiresNewAudit()
   - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.temporalSagaCommitsEachControlRecordStateSeparatelyAndCompensatesFailures()
   - Payment-Execution-Service:com.alico.paymentexecution.LoanRepaymentTemporalSagaTest.httpControllerRestDomainPortsAndOutboxRelayWork()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.GoldenPrinciplesAdditionsLockedTest.ruleDb14AndSec11ApplicabilityAdrAndRoleSeparationAreRecorded()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.GoldenPrinciplesAdditionsLockedTest.ruleDb07AddendumPoolingAndTlsVerifyFullAreConfiguredAcrossServices()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.GoldenPrinciplesAdditionsLockedTest.ruleSec10ComplianceAuditTrailIsEnabled()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.GoldenPrinciplesAdditionsLockedTest.existingV4BlockersOpenInViewAndNonRootDockerfilesAreClosed()
+  # feature: Loan-Payment-Service/src/test/resources/features/lp_golden_principles_additions.feature

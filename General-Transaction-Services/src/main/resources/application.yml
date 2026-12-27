@@ -3,11 +3,16 @@ server:
 
 spring:
   datasource:
+    hikari:
+      data-source-properties:
+        sslmode: verify-full
+        prepareThreshold: 0
     url: ${DB_URL:}
     driverClassName: org.postgresql.Driver
     username: ${DB_USERNAME:}
     password: ${DB_PASSWORD}
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     properties:

@@ -9,4 +9,5 @@ COPY build/libs/gateway-service-1.0.0.jar app.jar
 EXPOSE 8080
 
 # Use java -jar to run
+USER 10001:10001
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
