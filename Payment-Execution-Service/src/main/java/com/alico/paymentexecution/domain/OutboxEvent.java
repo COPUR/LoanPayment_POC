@@ -40,6 +40,9 @@ public class OutboxEvent {
     @Column(nullable = false)
     private Boolean published = false;
 
+    @Column(nullable = false)
+    private Boolean claimed = false;
+
     @Column(name = "occurred_at", nullable = false)
     private LocalDateTime occurredAt;
 

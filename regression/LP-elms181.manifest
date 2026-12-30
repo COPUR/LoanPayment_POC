@@ -1,0 +1,87 @@
+# LoanPayment_POC Cumulative Regression Manifest — ELMS-181 (P0 Use Cases + PoT Proofs)
+# Builds on LP-elms84.manifest; adds UC1, UC6, UC9, UC10, UC16, UC18, UC19, idempotency/currency/concurrency, and automated PoT suites
+card: ELMS-181
+parent_manifest: regression/LP-elms84.manifest
+ci_gates: ci/security, ci/osv, ci/trivy, ci/build, ci/test, ci/cucumber, ci/coverage, ci/regression
+
+summary:
+  modules: 7
+  tests_total: 138
+  failures: 0
+  errors: 0
+  skipped: 0
+  weighted_line_coverage: 3382/3616 (93.53%)
+
+modules:
+  Gateway:
+    tests_total: 23
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 549/597 (91.96%)
+  Bank-Wide-Services:
+    schema: bank_wide
+    flyway: db/migration/V1__init.sql
+    tests_total: 24
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 695/744 (93.41%)
+  Loan-Service:
+    schema: loan_service
+    flyway: db/migration/V2__p0_loan_servicing.sql
+    tests_total: 28
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 787/831 (94.71%)
+  Loan-Payment-Service:
+    schema: loan_payment
+    flyway: db/migration/V2__p0_currency_grace_reversal.sql
+    tests_total: 43
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 570/597 (95.48%)
+  General-Transaction-Services:
+    schema: general_tx
+    flyway: db/migration/V1__init.sql
+    tests_total: 8
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 219/234 (93.59%)
+  Current-Account-Service:
+    schema: current_account
+    flyway: db/migration/V2__outbox_claim_flag.sql
+    tests_total: 7
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 306/340 (90.00%)
+  Payment-Execution-Service:
+    schema: payment_execution
+    flyway: db/migration/V2__compensation_audit_and_outbox_claim.sql
+    tests_total: 5
+    failures: 0
+    errors: 0
+    skipped: 0
+    line_coverage: 256/273 (93.77%)
+
+test_cases:
+  - Loan-Service:com.alico.loanservice.Elms181P0LoanUseCasesLockedTest.uc1Uc6Uc9Uc10IdempotencyAndCurrencyInvariantsHoldEndToEnd()
+  - Loan-Service:com.alico.loanservice.Elms181P0LoanUseCasesLockedTest.uc16AccrualUc18GraceUc19OverdueLateFeeOnceAndConcurrentRepaymentsHold()
+  - Loan-Service:com.alico.loanservice.Elms181LoanServicingEdgeCoverageTest.handlesDisbursementReplayTerminalLoanInvalidInputsAndSuspenseOverflow()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms181P0UseCasesAndPotLockedTest.gherkinFeatureSourceOfTruthCoversAllElms181ScenariosAndP0UseCases()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms181P0UseCasesAndPotLockedTest.gracePeriodCurrencyInvariantAndIdempotentReversalWorkThroughApi()
+  - Loan-Payment-Service:com.alico.loanpaymentservice.Elms181P0UseCasesAndPotLockedTest.concurrentPaymentsOnSameArrangementPreserveExactBalanceWithZeroLostUpdates()
+  - Loan-Payment-Service:feature_classpath_features/loanpayment_p0_usecases_and_proofs.feature.P0 use cases execute with idempotency
+  - Loan-Payment-Service:feature_classpath_features/loanpayment_p0_usecases_and_proofs.feature.Exactly-once posting under concurrency
+  - Loan-Payment-Service:feature_classpath_features/loanpayment_p0_usecases_and_proofs.feature.Saga compensation restores consistency
+  - Current-Account-Service:com.alico.currentaccount.Elms181ConcurrencyAndExactlyOnceLockedTest.uc1DisbursementCreditEnforcesIdempotencyAndCurrencyInvariants()
+  - Current-Account-Service:com.alico.currentaccount.Elms181ConcurrencyAndExactlyOnceLockedTest.fiftyParallelDebitsDeadlockFreeTransfersAndBoundedSqlIoHold()
+  - Current-Account-Service:com.alico.currentaccount.Elms181ConcurrencyAndExactlyOnceLockedTest.exactlyOnceOutboxDeliveryUnderCrashRedeliverySkipLockedAndDebeziumModes()
+  - Current-Account-Service:com.alico.currentaccount.Elms181CurrentAccountEdgeCoverageTest.rejectsCreditToInactiveAccountAndMapsLockContention()
+  - Payment-Execution-Service:com.alico.paymentexecution.Elms181SagaCompensationBudgetLockedTest.temporalSagaCompensationPersistsAuditTrailAndRespectsIoBudgets()
+  - Payment-Execution-Service:com.alico.paymentexecution.Elms181SagaCompensationBudgetLockedTest.boundedLoadBatchMaintainsConstantIoAndSkipLockedWorkersDeliverExactlyOnce()
+  - Payment-Execution-Service:com.alico.paymentexecution.Elms181PaymentExecutionEdgeCoverageTest.coversMissingAuditNotFoundIdempotentAuditAndRelayFailureRelease()

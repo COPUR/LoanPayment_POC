@@ -27,6 +27,8 @@ public class LoanPaymentArrangement {
     private BigDecimal paidAmount;
     @Column(name = "unapplied_suspense", nullable = false)
     private BigDecimal unappliedSuspense = BigDecimal.ZERO;
+    @Column(name = "currency", nullable = false, length = 3)
+    private String currency = "USD";
     private Integer installmentSize;
 
     private LocalDateTime expectedPaymentDate;
@@ -43,6 +45,9 @@ public class LoanPaymentArrangement {
         this.paidAmount = BigDecimal.ZERO; // default
         this.remainingAmount = this.totalAmount; // default
         this.unappliedSuspense = BigDecimal.ZERO;
+        if (this.currency == null || this.currency.isBlank()) {
+            this.currency = "USD";
+        }
     }
 
     @PreUpdate

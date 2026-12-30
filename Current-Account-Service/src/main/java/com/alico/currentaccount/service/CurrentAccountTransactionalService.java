@@ -113,6 +113,45 @@ public class CurrentAccountTransactionalService {
             isolation = Isolation.READ_COMMITTED,
             rollbackFor = {AccountInactiveException.class, InvalidPostingRequestException.class}
     )
+    public AccountPostingResponse creditDisbursementTransactional(CreditRequest req)
+            throws AccountInactiveException, InvalidPostingRequestException {
+        String ref = requireNonBlank(req.transactionReference(), "transactionReference");
+        String accountId = requireNonBlank(req.accountId(), "accountId");
+        BigDecimal amount = validatePositiveMoney(req.amount());
+        String currency = validateCurrency(req.currency());
+        String fingerprint = fingerprint(accountId, PostingDirection.CREDIT_DISBURSEMENT, amount, currency);
+
+        Optional<AccountPosting> existingOpt = postingRepo.findByTransactionReference(ref);
+        if (existingOpt.isPresent()) {
+            return verifyReplay(existingOpt.get(), fingerprint);
+        }
+
+        CurrentAccount account = accountRepo.findByAccountIdForUpdate(accountId)
+                .orElseThrow(() -> new AccountNotFoundException("Account not found: " + accountId));
+
+        if (account.getStatus() != AccountStatus.ACTIVE) {
+            throw new AccountInactiveException("Account is not ACTIVE: " + accountId + " (" + account.getStatus() + ")");
+        }
+        if (!account.getCurrency().equals(currency)) {
+            throw new InvalidPostingRequestException(
+                    "Currency mismatch: request=" + currency + ", account=" + account.getCurrency());
+        }
+
+        BigDecimal updatedBalance = account.getBalance().add(amount).setScale(2, RoundingMode.UNNECESSARY);
+        account.setBalance(updatedBalance);
+        accountRepo.save(account);
+
+        AccountPosting posting = savePosting(
+                ref, accountId, PostingDirection.CREDIT_DISBURSEMENT, amount, currency, updatedBalance, fingerprint);
+        saveOutboxEvent(ref, "CURRENT_ACCOUNT", accountId, "CurrentAccountCredited", amount, currency, updatedBalance);
+
+        return toPostingResponse(posting, false);
+    }
+
+    @Transactional(
+            isolation = Isolation.READ_COMMITTED,
+            rollbackFor = {AccountInactiveException.class, InvalidPostingRequestException.class}
+    )
     public AccountPostingResponse creditReversalTransactional(String originalTransactionReference)
             throws AccountInactiveException, InvalidPostingRequestException {
         String originalRef = requireNonBlank(originalTransactionReference, "originalTransactionReference");

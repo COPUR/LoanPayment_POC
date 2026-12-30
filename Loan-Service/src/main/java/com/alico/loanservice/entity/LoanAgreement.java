@@ -44,6 +44,19 @@ public class LoanAgreement {
     @Enumerated(EnumType.STRING)
     private LoanCurrency loanCurrency;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delinquency_status", nullable = false)
+    private DelinquencyStatus delinquencyStatus = DelinquencyStatus.CURRENT;
+
+    @Column(name = "days_past_due", nullable = false)
+    private Integer daysPastDue = 0;
+
+    @Column(name = "accrued_interest", nullable = false, precision = 19, scale = 2)
+    private BigDecimal accruedInterest = BigDecimal.ZERO;
+
+    @Column(name = "disbursed_amount", nullable = false, precision = 19, scale = 2)
+    private BigDecimal disbursedAmount = BigDecimal.ZERO;
+
     @Column(name="creation_timestamp")
     private LocalDateTime creationTimestamp = LocalDateTime.now();
     private LocalDateTime createdAt;

@@ -1,7 +1,11 @@
 package com.alico.loanservice.repository;
 import com.alico.loanservice.entity.LoanAgreement;
+import jakarta.persistence.LockModeType;
+import jakarta.persistence.QueryHint;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.QueryHints;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -20,4 +24,9 @@ public interface LoanAgreementRepository extends JpaRepository<LoanAgreement, Lo
 
     List<LoanAgreement> findLoanAgreementsByPayerCIF(@Param("payerCIF") String payerCIF);
     Optional<LoanAgreement> findByAgreementUUID(String uuid);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "3000"))
+    @Query("SELECT la FROM LoanAgreement la WHERE la.agreementUUID = :uuid")
+    Optional<LoanAgreement> findByAgreementUUIDForUpdate(@Param("uuid") String uuid);
 }

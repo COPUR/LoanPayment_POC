@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -38,25 +37,28 @@ public class PaymentExecutionOutboxRelay {
     }
 
     @Scheduled(fixedRate = 5000)
-    @Transactional
     public int publishOutboxEvents() {
         if ("debezium".equalsIgnoreCase(outboxMode)) {
             log.debug("Debezium CDC mode active; skipping poller");
             return 0;
         }
-        List<OutboxEvent> batch = outboxRepo.findPendingBatchForUpdateSkipLocked(batchSize);
-        int publishedCount = 0;
-        for (OutboxEvent event : batch) {
-            try {
+        List<OutboxEvent> batch = outboxRepo.claimPendingBatchForUpdateSkipLocked(batchSize);
+        if (batch.isEmpty()) {
+            return 0;
+        }
+        List<Long> batchIds = batch.stream().map(OutboxEvent::getId).toList();
+        String currentEventId = null;
+        try {
+            for (OutboxEvent event : batch) {
+                currentEventId = event.getEventId();
                 kafkaTemplate.send(topic, event.getAggregateId(), event.getPayloadJson())
                         .get(5, TimeUnit.SECONDS);
-                event.setPublished(true);
-                outboxRepo.save(event);
-                publishedCount++;
-            } catch (Exception ex) {
-                throw new IllegalStateException("Kafka publish failed for eventId=" + event.getEventId(), ex);
             }
+            outboxRepo.markBatchPublished(batchIds);
+            return batch.size();
+        } catch (Exception ex) {
+            outboxRepo.releaseClaimedBatch(batchIds);
+            throw new IllegalStateException("Kafka publish failed for eventId=" + currentEventId, ex);
         }
-        return publishedCount;
     }
 }

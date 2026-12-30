@@ -1,0 +1,2 @@
+ALTER TABLE current_account.outbox_events
+    ADD COLUMN IF NOT EXISTS claimed BOOLEAN NOT NULL DEFAULT FALSE;

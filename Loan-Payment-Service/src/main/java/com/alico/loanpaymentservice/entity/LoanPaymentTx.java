@@ -38,6 +38,12 @@ public class LoanPaymentTx {
     private String accountId;
     private String currency;
 
+    @Column(name = "reversed", nullable = false)
+    private boolean reversed = false;
+
+    @Column(name = "reversal_reference")
+    private String reversalReference;
+
     private LocalDateTime paymentDate;
     private LocalDateTime createdAt;
 

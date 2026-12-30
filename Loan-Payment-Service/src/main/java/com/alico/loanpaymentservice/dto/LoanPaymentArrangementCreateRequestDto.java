@@ -14,4 +14,5 @@ public class LoanPaymentArrangementCreateRequestDto {
     private BigDecimal totalAmount;
     private Integer installmentSize;
     private LocalDateTime expectedPaymentDate;
+    private String currency;
 }

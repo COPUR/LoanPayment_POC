@@ -48,6 +48,8 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health", "/actuator/info", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/loan/**", "/api/v1/loan/**")
                         .hasAnyRole("CUSTOMER", "LOAN_OFFICER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/loan/*/repayments")
+                        .hasAnyRole("CUSTOMER", "LOAN_OFFICER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/loan/**", "/api/v1/loan/**")
                         .hasAnyRole("LOAN_OFFICER", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/loan/**", "/api/v1/loan/**")

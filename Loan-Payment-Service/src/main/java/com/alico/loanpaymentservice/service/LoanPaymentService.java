@@ -10,6 +10,8 @@ import com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentArrangementRepository;
 import com.alico.loanpaymentservice.repository.LoanPaymentTxRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -36,6 +38,9 @@ public class LoanPaymentService {
     private final com.alico.loanpaymentservice.outbox.repo.OutboxEventRepository outboxRepo;      // for outbox pattern
     private final ObjectMapper objectMapper;             // for JSON payloads
     private final KafkaTemplate<String, String> kafkaTemplate;
+    private final int gracePeriodDays;
+    private final String lateFeeType;
+    private final BigDecimal lateFeeAmount;
 
     public LoanPaymentService(
             LoanPaymentArrangementRepository arrangementRepo,
@@ -45,12 +50,31 @@ public class LoanPaymentService {
             OutboxEventRepository outboxRepo,
             ObjectMapper objectMapper
     ) {
+        this(arrangementRepo, paymentTxRepo, kafkaTemplate, auditRepo, outboxRepo, objectMapper,
+                5, "FLAT", new BigDecimal("25.00"));
+    }
+
+    @Autowired
+    public LoanPaymentService(
+            LoanPaymentArrangementRepository arrangementRepo,
+            LoanPaymentTxRepository paymentTxRepo,
+            KafkaTemplate<String, String> kafkaTemplate,
+            @Nullable LoanPaymentAuditRepository auditRepo,
+            OutboxEventRepository outboxRepo,
+            ObjectMapper objectMapper,
+            @Value("${lp.product.grace-period-days:5}") int gracePeriodDays,
+            @Value("${lp.product.late-fee-type:FLAT}") String lateFeeType,
+            @Value("${lp.product.late-fee-amount:25.00}") BigDecimal lateFeeAmount
+    ) {
         this.arrangementRepo = arrangementRepo;
         this.paymentTxRepo = paymentTxRepo;
         this.outboxRepo = outboxRepo;
         this.objectMapper = objectMapper;
         this.kafkaTemplate = kafkaTemplate;
         this.auditRepo = auditRepo;
+        this.gracePeriodDays = gracePeriodDays;
+        this.lateFeeType = lateFeeType;
+        this.lateFeeAmount = lateFeeAmount;
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -69,6 +93,7 @@ public class LoanPaymentService {
         arrangement.setArrangementUUID(dto.getArrangementUUID());
         arrangement.setLoanAgreementUUID(dto.getLoanAgreementUUID());
         arrangement.setTotalAmount(dto.getTotalAmount());
+        arrangement.setCurrency(normalizeCurrency(dto.getCurrency()));
         arrangement.setInstallmentSize(dto.getInstallmentSize());
         arrangement.setExpectedPaymentDate(dto.getExpectedPaymentDate());
         // paidAmount, remainingAmount, createdAt set by @PrePersist
@@ -165,9 +190,7 @@ public class LoanPaymentService {
         String normalizedAccount = (dto.getAccountId() != null && !dto.getAccountId().isBlank())
                 ? dto.getAccountId().trim()
                 : "DEFAULT_ACCOUNT";
-        String normalizedCurrency = (dto.getCurrency() != null && !dto.getCurrency().isBlank())
-                ? dto.getCurrency().trim().toUpperCase()
-                : "USD";
+        String normalizedCurrency = normalizeCurrency(dto.getCurrency());
         String fingerprint = normalizedKey != null
                 ? computeRequestFingerprint(
                         dto.getArrangementUUID(),
@@ -196,7 +219,14 @@ public class LoanPaymentService {
             }
         }
 
-        var arrangement = getArrangement(dto.getArrangementUUID());
+        var arrangement = arrangementRepo.findByArrangementUUIDForUpdate(dto.getArrangementUUID())
+                .or(() -> arrangementRepo.findByArrangementUUID(dto.getArrangementUUID()))
+                .orElseThrow(() -> new IllegalArgumentException("Arrangement not found"));
+        String arrangementCurrency = normalizeCurrency(arrangement.getCurrency());
+        if (!arrangementCurrency.equals(normalizedCurrency)) {
+            throw new IllegalArgumentException(
+                    "Currency mismatch: payment=" + normalizedCurrency + ", arrangement=" + arrangementCurrency);
+        }
         checkConcurrency(arrangement,(dto.getArrangementVersion()));
 
         LocalDateTime paymentDate = getPaymentDate(dto);
@@ -241,16 +271,97 @@ public class LoanPaymentService {
         return BigDecimal.ZERO;
     }
 
-    private BigDecimal calculatePenalty(LoanPaymentArrangement arrangement, LocalDateTime paymentDate, BigDecimal payAmount) {
-        if (paymentDate.isAfter(arrangement.getExpectedPaymentDate())) {
-            long daysLate = java.time.temporal.ChronoUnit.DAYS.between(arrangement.getExpectedPaymentDate(), paymentDate);
-            if (daysLate < 30) {
-                daysLate = 30;
-            }
-            BigDecimal monthsLate = BigDecimal.valueOf(daysLate / 30.0);
-            return payAmount.multiply(BigDecimal.valueOf(0.001)).multiply(monthsLate);
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public ReversePaymentResponseDto reversePayment(ReversePaymentRequestDto dto) {
+        String key = normalizeIdempotencyKey(dto != null ? dto.getOriginalIdempotencyKey() : null);
+        if (key == null) {
+            throw new IllegalArgumentException("originalIdempotencyKey must not be null or blank");
         }
-        return BigDecimal.ZERO;
+        LoanPaymentTx tx = paymentTxRepo.findByIdempotencyKey(key)
+                .orElseThrow(() -> new IllegalArgumentException("Payment transaction not found: " + key));
+        LoanPaymentArrangement arrangement = arrangementRepo
+                .findByArrangementUUIDForUpdate(tx.getArrangement().getArrangementUUID())
+                .or(() -> arrangementRepo.findByArrangementUUID(tx.getArrangement().getArrangementUUID()))
+                .orElseThrow(() -> new IllegalArgumentException("Arrangement not found"));
+
+        BigDecimal applied = tx.getAppliedAmount() != null ? tx.getAppliedAmount() : tx.getFinalPaidAmount();
+        if (tx.isReversed()) {
+            return ReversePaymentResponseDto.builder()
+                    .originalIdempotencyKey(key)
+                    .reversalReference(tx.getReversalReference())
+                    .arrangementUUID(arrangement.getArrangementUUID())
+                    .reversedAmount(applied.setScale(2, RoundingMode.HALF_UP))
+                    .updatedRemainingAmount(arrangement.getRemainingAmount().setScale(2, RoundingMode.HALF_UP))
+                    .replayed(true)
+                    .build();
+        }
+
+        BigDecimal suspense = tx.getSuspenseAmount() != null ? tx.getSuspenseAmount() : BigDecimal.ZERO;
+        BigDecimal restoredPaid = (arrangement.getPaidAmount() != null ? arrangement.getPaidAmount() : BigDecimal.ZERO)
+                .subtract(applied).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal restoredRemaining = (arrangement.getRemainingAmount() != null ? arrangement.getRemainingAmount() : BigDecimal.ZERO)
+                .add(applied).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal restoredSuspense = (arrangement.getUnappliedSuspense() != null ? arrangement.getUnappliedSuspense() : BigDecimal.ZERO)
+                .subtract(suspense).max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
+
+        arrangement.setPaidAmount(restoredPaid);
+        arrangement.setRemainingAmount(restoredRemaining);
+        arrangement.setUnappliedSuspense(restoredSuspense);
+        arrangementRepo.save(arrangement);
+
+        String reversalRef = key + "-REV";
+        tx.setReversed(true);
+        tx.setReversalReference(reversalRef);
+        paymentTxRepo.save(tx);
+
+        OutboxEvent reversalEvent = new OutboxEvent();
+        reversalEvent.setAggregateType("PAYMENT_TX");
+        reversalEvent.setAggregateId(tx.getId().toString());
+        reversalEvent.setEventType("PAYMENT_REVERSED");
+        reversalEvent.setPayloadJson(toJson(new PaymentReversedEventPayload(
+                arrangement.getArrangementUUID(),
+                key,
+                reversalRef,
+                applied.setScale(2, RoundingMode.HALF_UP),
+                dto.getReason() != null ? dto.getReason() : "reversal")));
+        outboxRepo.save(reversalEvent);
+
+        return ReversePaymentResponseDto.builder()
+                .originalIdempotencyKey(key)
+                .reversalReference(reversalRef)
+                .arrangementUUID(arrangement.getArrangementUUID())
+                .reversedAmount(applied.setScale(2, RoundingMode.HALF_UP))
+                .updatedRemainingAmount(restoredRemaining)
+                .replayed(false)
+                .build();
+    }
+
+    private BigDecimal calculatePenalty(LoanPaymentArrangement arrangement, LocalDateTime paymentDate, BigDecimal payAmount) {
+        if (arrangement.getExpectedPaymentDate() == null || !paymentDate.isAfter(arrangement.getExpectedPaymentDate())) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        long daysLate = ChronoUnit.DAYS.between(
+                arrangement.getExpectedPaymentDate().toLocalDate(),
+                paymentDate.toLocalDate());
+        if (daysLate <= gracePeriodDays) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if ("PERCENT".equalsIgnoreCase(lateFeeType)) {
+            return payAmount.multiply(lateFeeAmount)
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        }
+        return lateFeeAmount.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private String normalizeCurrency(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "USD";
+        }
+        String ccy = raw.trim().toUpperCase();
+        if (ccy.length() != 3 || !ccy.chars().allMatch(Character::isLetter)) {
+            throw new IllegalArgumentException("Currency must be a 3-letter ISO code");
+        }
+        return ccy;
     }
 
     private BigDecimal calculateFinalPaid(BigDecimal payAmount, BigDecimal discount, BigDecimal penalty) {
@@ -421,5 +532,11 @@ public class LoanPaymentService {
                                          Long txId,
                                          String arrangementUUID,
                                          java.math.BigDecimal paidAmount) {}
+
+    static record PaymentReversedEventPayload(String arrangementUUID,
+                                              String originalIdempotencyKey,
+                                              String reversalReference,
+                                              java.math.BigDecimal reversedAmount,
+                                              String reason) {}
 
 }

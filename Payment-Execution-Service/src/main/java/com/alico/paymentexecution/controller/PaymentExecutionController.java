@@ -1,5 +1,6 @@
 package com.alico.paymentexecution.controller;
 
+import com.alico.paymentexecution.dto.PaymentExecutionDtos.CompensationAuditResponse;
 import com.alico.paymentexecution.dto.PaymentExecutionDtos.PaymentControlRecordResponse;
 import com.alico.paymentexecution.dto.PaymentExecutionDtos.RepaymentExecutionRequest;
 import com.alico.paymentexecution.service.PaymentExecutionCoordinator;
@@ -29,6 +30,11 @@ public class PaymentExecutionController {
     @GetMapping("/{transactionReference}")
     public ResponseEntity<PaymentControlRecordResponse> getByReference(@PathVariable String transactionReference) {
         return ResponseEntity.ok(coordinator.getControlRecord(transactionReference));
+    }
+
+    @GetMapping("/{transactionReference}/compensation-audit")
+    public ResponseEntity<CompensationAuditResponse> getCompensationAudit(@PathVariable String transactionReference) {
+        return ResponseEntity.ok(coordinator.getCompensationAudit(transactionReference));
     }
 
     @ExceptionHandler(NoSuchElementException.class)
