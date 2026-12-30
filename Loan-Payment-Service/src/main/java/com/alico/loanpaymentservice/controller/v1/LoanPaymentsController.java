@@ -107,6 +107,14 @@ public class LoanPaymentsController {
         return new ResponseEntity<>(response, headers, HttpStatus.OK);
     }
 
+    @Operation(summary = "Reverse a settled payment idempotently with -REV suffix")
+    @PostMapping("/reverse-payment")
+    public ResponseEntity<ReversePaymentResponseDto> reversePayment(
+            @RequestBody ReversePaymentRequestDto dto
+    ) {
+        return ResponseEntity.ok(service.reversePayment(dto));
+    }
+
     /**
      * Non-DomainFunctional - Validation for Required fields specifically a loan-payment arrangement:
      * - loanAgreementUUID must not be null/empty
@@ -235,6 +243,7 @@ public class LoanPaymentsController {
                 .remainingAmount(e.getRemainingAmount())
                 .paidAmount(e.getPaidAmount())
                 .unappliedSuspenseAmount(e.getUnappliedSuspense() != null ? e.getUnappliedSuspense() : BigDecimal.ZERO)
+                .currency(e.getCurrency() != null ? e.getCurrency() : "USD")
                 .installmentSize(e.getInstallmentSize())
                 .expectedPaymentDate(e.getExpectedPaymentDate())
                 .arrangementVersion(e.getArrangementVersion())

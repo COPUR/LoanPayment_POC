@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public final class PaymentExecutionDtos {
 
@@ -31,6 +32,19 @@ public final class PaymentExecutionDtos {
             PaymentControlStatus status,
             String failureReason,
             Long version
+    ) {
+    }
+
+    public record CompensationAuditResponse(
+            String transactionReference,
+            String reversalReference,
+            String accountId,
+            String loanAgreementUuid,
+            BigDecimal amount,
+            String currency,
+            String reason,
+            String status,
+            LocalDateTime recordedAt
     ) {
     }
 }

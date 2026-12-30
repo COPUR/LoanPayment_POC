@@ -38,6 +38,15 @@ public class CurrentAccountController {
         return ResponseEntity.ok(facade.debit(scoped));
     }
 
+    @PostMapping("/{accountId}/credits")
+    public ResponseEntity<AccountPostingResponse> postCredit(
+            @PathVariable String accountId,
+            @Valid @RequestBody CreditRequest req)
+            throws AccountInactiveException, InvalidPostingRequestException {
+        CreditRequest scoped = new CreditRequest(accountId, req.transactionReference(), req.amount(), req.currency());
+        return ResponseEntity.ok(facade.creditDisbursement(scoped));
+    }
+
     @PostMapping("/reversals")
     public ResponseEntity<AccountPostingResponse> postReversal(@Valid @RequestBody ReversalRequest req)
             throws AccountInactiveException, InvalidPostingRequestException {

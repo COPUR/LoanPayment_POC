@@ -39,6 +39,14 @@ public final class CurrentAccountDtos {
     ) {
     }
 
+    public record CreditRequest(
+            @NotBlank String accountId,
+            @NotBlank String transactionReference,
+            @NotNull BigDecimal amount,
+            @NotBlank String currency
+    ) {
+    }
+
     public record ReversalRequest(
             @NotBlank String originalTransactionReference
     ) {

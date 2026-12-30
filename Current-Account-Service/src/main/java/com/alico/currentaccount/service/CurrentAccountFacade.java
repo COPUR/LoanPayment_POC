@@ -58,6 +58,18 @@ public class CurrentAccountFacade {
         }
     }
 
+    public AccountPostingResponse creditDisbursement(CreditRequest req)
+            throws AccountInactiveException, InvalidPostingRequestException {
+        try {
+            return txService.creditDisbursementTransactional(req);
+        } catch (DataIntegrityViolationException dupRace) {
+            return txService.resolveReplay(
+                    req.transactionReference(), req.accountId(), PostingDirection.CREDIT_DISBURSEMENT, req.amount(), req.currency());
+        } catch (PessimisticLockingFailureException | LockTimeoutException lockEx) {
+            throw new LockContentionException("Account row lock contention during credit " + req.accountId(), lockEx);
+        }
+    }
+
     public AccountPostingResponse creditReversal(String originalTransactionReference)
             throws AccountInactiveException, InvalidPostingRequestException {
         try {

@@ -56,7 +56,10 @@ public class LoanService {
         agreement.setLoanAmount(req.getLoanAmount());
         agreement.setInstallments(req.getInstallments());
         agreement.setLoanCurrency(req.getLoanCurrency());
-        agreement.setEnumLoanAgreementStatus(LoanAgreementStatus.ACTIVE);
+        agreement.setEnumLoanAgreementStatus(
+                req.getEnumLoanAgreementStatus() != null
+                        ? req.getEnumLoanAgreementStatus()
+                        : LoanAgreementStatus.ACTIVE);
         agreement.setLoanVersion(0L);
 
         LoanAgreement saved = agreementRepo.save(agreement);

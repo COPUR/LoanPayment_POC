@@ -1,5 +1,6 @@
 package com.alico.paymentexecution.service;
 
+import com.alico.paymentexecution.dto.PaymentExecutionDtos.CompensationAuditResponse;
 import com.alico.paymentexecution.dto.PaymentExecutionDtos.PaymentControlRecordResponse;
 import com.alico.paymentexecution.dto.PaymentExecutionDtos.RepaymentExecutionRequest;
 import com.alico.paymentexecution.saga.LoanRepaymentActivities;
@@ -35,5 +36,9 @@ public class PaymentExecutionCoordinator {
 
     public PaymentControlRecordResponse getControlRecord(String transactionReference) {
         return controlRecordService.getByTransactionReference(transactionReference);
+    }
+
+    public CompensationAuditResponse getCompensationAudit(String transactionReference) {
+        return controlRecordService.getCompensationAudit(transactionReference);
     }
 }
