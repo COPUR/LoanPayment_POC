@@ -78,8 +78,8 @@ class TokenManagementServiceTest {
         assertThat(clientToken.getIdToken()).isNotBlank();
         assertThat(clientToken.getExpiresIn()).isEqualTo(600);
 
-        String jti = Jwts.parserBuilder().setSigningKey(signingKey).build()
-                .parseClaimsJws(userToken.getAccessToken()).getBody().getId();
+        String jti = Jwts.parser().verifyWith(signingKey).build()
+                .parseSignedClaims(userToken.getAccessToken()).getPayload().getId();
         OidcTokenEntity stored = new OidcTokenEntity();
         stored.setTokenId(jti);
         stored.setUser(user);

@@ -45,7 +45,7 @@ class Elms75Java25BaselineTest {
                 root.resolve(module).resolve("gradle/wrapper/gradle-wrapper.properties"));
             assertThat(wrapper)
                 .as("%s Gradle wrapper must support Java 25", module)
-                .contains("gradle-9.9.2");
+                .contains("gradle-9.9.4");
         }
 
         String workflow = Files.readString(root.resolve(".github/workflows/required-gates.yml"));

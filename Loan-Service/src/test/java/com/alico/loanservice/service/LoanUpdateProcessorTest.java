@@ -2,7 +2,7 @@ package com.alico.loanservice.service;
 
 import com.alico.loanservice.entity.LoanAgreement;
 import com.alico.loanservice.repository.LoanAgreementRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

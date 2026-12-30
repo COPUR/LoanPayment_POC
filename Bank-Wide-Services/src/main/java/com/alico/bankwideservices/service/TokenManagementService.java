@@ -324,11 +324,7 @@ public class TokenManagementService {
     public OidcTokenEntity validateToken(String token) {
         try {
             // Parse token to get ID and basic validation
-            Claims claims = Jwts.parserBuilder()
-                .setSigningKey(jwtSigningKey)
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
+            Claims claims = Jwts.parser().verifyWith(jwtSigningKey).build().parseSignedClaims(token).getPayload();
                 
             String tokenId = claims.getId();
             
@@ -380,11 +376,7 @@ public class TokenManagementService {
     public TokenResponseDto refreshToken(String refreshToken, String deviceId, String ipAddress) {
         try {
             // Parse token to get claims
-            Claims claims = Jwts.parserBuilder()
-                .setSigningKey(jwtSigningKey)
-                .build()
-                .parseClaimsJws(refreshToken)
-                .getBody();
+            Claims claims = Jwts.parser().verifyWith(jwtSigningKey).build().parseSignedClaims(refreshToken).getPayload();
                 
             // Verify it's a refresh token
             String tokenType = claims.get("token_type", String.class);
@@ -465,11 +457,7 @@ public class TokenManagementService {
     public void revokeToken(String token) {
         try {
             // Parse token to get ID
-            Claims claims = Jwts.parserBuilder()
-                .setSigningKey(jwtSigningKey)
-                .build()
-                .parseClaimsJws(token)
-                .getBody();
+            Claims claims = Jwts.parser().verifyWith(jwtSigningKey).build().parseSignedClaims(token).getPayload();
                 
             String tokenId = claims.getId();
             

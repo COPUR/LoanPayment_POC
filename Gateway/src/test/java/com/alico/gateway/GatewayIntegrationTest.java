@@ -10,9 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
+import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.data.redis.core.ReactiveRedisTemplate;
 import org.springframework.data.redis.core.ReactiveValueOperations;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -79,16 +79,16 @@ class GatewayIntegrationTest {
     @Autowired
     private WebTestClient webTestClient;
 
-    @MockBean
+    @MockitoBean
     private KafkaProducer<String, String> mockKafkaProducer;
 
-    @MockBean
+    @MockitoBean
     private RedisTemplate<String, JwtTokenService.TokenRecord> redisTemplate;
 
-    @MockBean(name = "reactiveLongRedisTemplate")
+    @MockitoBean(name = "reactiveLongRedisTemplate")
     private ReactiveRedisTemplate<String, Long> reactiveLongRedisTemplate;
 
-    @MockBean(name = "reactiveRedisObjectTemplate")
+    @MockitoBean(name = "reactiveRedisObjectTemplate")
     private ReactiveRedisTemplate<String, Object> reactiveRedisObjectTemplate;
 
     @BeforeEach

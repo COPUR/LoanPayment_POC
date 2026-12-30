@@ -1,0 +1,19 @@
+// Shared ELMS-115 transitive security pins across all 7 LoanPayment_POC modules (Spring Boot 4.2.1).
+configurations.configureEach {
+    resolutionStrategy {
+        dependencySubstitution {
+            substitute module('org.lz4:lz4-java') using module('at.yawk.lz4:lz4-java:1.17.0') because 'ELMS-115: replace org.lz4:lz4-java with patched at.yawk.lz4:lz4-java 1.17.0'
+            substitute module('org.testcontainers:junit-jupiter') using module('org.testcontainers:testcontainers-junit-jupiter:2.0.5') because 'ELMS-115: Testcontainers 2.0 artifact rename'
+            substitute module('org.testcontainers:postgresql') using module('org.testcontainers:testcontainers-postgresql:2.0.5') because 'ELMS-115: Testcontainers 2.0 artifact rename'
+            substitute module('org.testcontainers:kafka') using module('org.testcontainers:testcontainers-kafka:2.0.5') because 'ELMS-115: Testcontainers 2.0 artifact rename'
+        }
+        force(
+            'com.google.guava:guava:33.8.0-jre',
+            'at.yawk.lz4:lz4-java:1.17.0',
+            'org.xerial.snappy:snappy-java:1.1.10.13',
+            'org.bouncycastle:bcprov-jdk18on:1.87',
+            'org.json:json:20261213',
+            'com.google.protobuf:protobuf-java:3.25.9'
+        )
+    }
+}

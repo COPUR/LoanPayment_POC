@@ -1,6 +1,6 @@
 package com.alico.gateway.auth.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.apache.kafka.clients.producer.Callback;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerRecord;
@@ -63,7 +63,7 @@ class AuditLogServiceTest {
         assertDoesNotThrow(() -> failingKafka.logQuotaExceeded(exchange, "bob"));
 
         ObjectMapper brokenMapper = mock(ObjectMapper.class);
-        when(brokenMapper.writeValueAsString(any())).thenThrow(new com.fasterxml.jackson.core.JsonProcessingException("boom") {});
+        when(brokenMapper.writeValueAsString(any())).thenThrow(new tools.jackson.core.JacksonException("boom") {});
         AuditLogService brokenJson = new AuditLogService(producer, "gateway-audit", brokenMapper);
         assertDoesNotThrow(() -> brokenJson.logAuthSuccess(exchange, "carol", new String[]{"USER"}));
     }

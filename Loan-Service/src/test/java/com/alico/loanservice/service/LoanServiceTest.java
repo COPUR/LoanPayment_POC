@@ -11,7 +11,7 @@ import com.alico.loanservice.outbox.events.OutboxLoanEvent;
 import com.alico.loanservice.outbox.repo.OutboxEventRepository;
 import com.alico.loanservice.repository.LoanAgreementRepository;
 import com.alico.loanservice.repository.LoanExecutionRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -40,7 +40,7 @@ class LoanServiceTest {
         executionRepo = mock(LoanExecutionRepository.class);
         outboxRepo = mock(OutboxEventRepository.class);
         kafkaTemplate = mock(KafkaTemplate.class);
-        ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+        ObjectMapper mapper = new ObjectMapper();
         loanService = new LoanService(agreementRepo, outboxRepo, mapper, kafkaTemplate, executionRepo);
     }
 
