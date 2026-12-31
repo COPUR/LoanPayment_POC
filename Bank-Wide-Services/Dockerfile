@@ -5,4 +5,5 @@ WORKDIR /app
 COPY build/libs/bankwide-services-1.0.0.jar app.jar
 
 EXPOSE 8081
+USER 10001:10001
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]
