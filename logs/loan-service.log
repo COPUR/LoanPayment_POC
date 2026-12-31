@@ -1,17 +1,17 @@
 
 > Task :compileJava FAILED
-/Users/alicopur/Documents/GitHub/Orange_POC/Loan-Service/src/main/java/com/alico/loanservice/service/LoanService.java:201: error: class, interface, enum, or record expected
+<agent-home>/Documents/GitHub/Orange_POC/Loan-Service/src/main/java/com/alico/loanservice/service/LoanService.java:201: error: class, interface, enum, or record expected
 }
 ^
 1 error
-[Incubating] Problems report is available at: file:///Users/alicopur/Documents/GitHub/Orange_POC/Loan-Service/build/reports/problems/problems-report.html
+[Incubating] Problems report is available at: file://<agent-home>/Documents/GitHub/Orange_POC/Loan-Service/build/reports/problems/problems-report.html
 
 FAILURE: Build failed with an exception.
 
 * What went wrong:
 Execution failed for task ':compileJava'.
 > Compilation failed; see the compiler output below.
-  /Users/alicopur/Documents/GitHub/Orange_POC/Loan-Service/src/main/java/com/alico/loanservice/service/LoanService.java:201: error: class, interface, enum, or record expected
+  <agent-home>/Documents/GitHub/Orange_POC/Loan-Service/src/main/java/com/alico/loanservice/service/LoanService.java:201: error: class, interface, enum, or record expected
   }
   ^
   1 error

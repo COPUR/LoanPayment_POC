@@ -21,7 +21,7 @@
 
 ## 3. Approved Hygiene Removal Baseline (Deferred to `ELMS-93` / `LP-HYG`)
 
-Per Gate A and `ADR-029 Amendment 1`, **no files are deleted in `ELMS-74`**. Only the following Ali-named items are queued for removal in normal PRs under **`ELMS-93`**:
+Per Gate A and `ADR-029 Amendment 1`, **no files are deleted in `ELMS-74`**. Only the following owner-named items are queued for removal in normal PRs under **`ELMS-93`**:
 
 1. `logs/*.log`
 2. `Orange_POC.iml`
